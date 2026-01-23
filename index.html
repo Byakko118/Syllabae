@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="pl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Syllabae</title>
+    <meta name="description" content="Zaawansowany licznik sylab" />
+    <link rel="stylesheet" href="style.css" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;700;900&display=swap"
+      rel="stylesheet"
+    />
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
+    />
+  </head>
+  <body>
+    <div id="app">
+      <transition name="fade">
+        <div v-if="showLanding" class="landing-page">
+          <div class="background-shapes">
+            <div class="shape shape-1"></div>
+            <div class="shape shape-2"></div>
+            <div class="shape shape-3"></div>
+          </div>
+
+          <div class="content-wrapper">
+            <h1 class="main-title">
+              <span class="syl syl-1" @click.stop="playTone(0)">SYL</span>
+              <span class="dot">•</span>
+              <span class="syl syl-2" @click.stop="playTone(4)">LA</span>
+              <span class="dot">•</span>
+              <span class="syl syl-3" @click.stop="playTone(7)">BAE</span>
+            </h1>
+            <p class="subtitle">Rytm twojego tekstu pod kontrolą.</p>
+
+            <button @click="enterApp" class="cta-button">
+              ROZPOCZNIJ PISANIE
+              <span class="btn-glow"></span>
+            </button>
+          </div>
+
+          <footer class="landing-footer">
+            Projekt zaliczeniowy • Alan Goźliński
+          </footer>
+        </div>
+      </transition>
+
+      <transition name="slide-up">
+        <main v-if="!showLanding" class="main-container">
+          <div class="editor-header">
+            <div class="header-left">
+              <h2>Syllabae <span class="version">v1.5</span></h2>
+            </div>
+
+            <div class="header-controls">
+              <div class="panel-wrapper">
+                <button
+                  @click="toggleRhymePanel"
+                  class="icon-btn"
+                  :class="{ active: showRhymePanel }"
+                  title="Wyszukiwarka Rymów"
+                >
+                  <i class="fa-solid fa-book-open"></i>
+                </button>
+
+                <transition name="pop-down">
+                  <div v-if="showRhymePanel" class="floating-panel rhyme-panel">
+                    <h3>Wyszukiwarka Rymów</h3>
+
+                    <div class="rhyme-tabs-header">
+                      <button
+                        class="tab-btn"
+                        :class="{ active: rhymeTab === 'deep' }"
+                        @click="rhymeTab = 'deep'"
+                      >
+                        Dokładne
+                      </button>
+                      <button
+                        class="tab-btn"
+                        :class="{ active: rhymeTab === 'loose' }"
+                        @click="rhymeTab = 'loose'"
+                      >
+                        Luźne
+                      </button>
+                    </div>
+
+                    <div class="rhyme-search-box">
+                      <input
+                        type="text"
+                        v-model="rhymeInput"
+                        placeholder="Zaznacz lub wpisz..."
+                        @keyup.enter="findRhymes"
+                      />
+                      <button @click="findRhymes" class="search-btn">
+                        <i class="fa-solid fa-search"></i>
+                      </button>
+                    </div>
+
+                    <div class="rhyme-results-container">
+                      <div v-if="hasAnyResults" class="rhyme-groups">
+                        <div
+                          v-for="(words, category) in currentRhymeList"
+                          :key="category"
+                          class="rhyme-category"
+                        >
+                          <div class="cat-header">{{ category }}</div>
+                          <div class="rhyme-list">
+                            <span
+                              v-for="word in words"
+                              :key="word"
+                              class="rhyme-tag"
+                              @click="insertRhyme(word)"
+                            >
+                              {{ word }}
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+
+                      <div
+                        v-else-if="rhymeInput && hasSearched"
+                        class="no-results"
+                      >
+                        <span v-if="rhymeTab === 'deep'">
+                          <span class="emoji">🤔</span> Brak idealnych rymów.<br />Sprawdź
+                          zakładkę "Luźne"!
+                        </span>
+                        <span v-else>
+                          <span class="emoji">🤷‍♂️</span> Brak jakichkolwiek
+                          rymów.
+                        </span>
+                      </div>
+
+                      <div v-else class="rhyme-placeholder">
+                        Zaznacz słowo w tekście, aby znaleźć rym.
+                        <small v-if="dictionaryCount > 1000"
+                          >Baza: {{ (dictionaryCount / 1000).toFixed(1) }}k
+                          słów</small
+                        >
+                        <small v-else
+                          >Baza demo (wgraj static/slownik.txt)</small
+                        >
+                      </div>
+                    </div>
+                  </div>
+                </transition>
+              </div>
+
+              <div class="panel-wrapper">
+                <button
+                  @click="toggleMetronomePanel"
+                  class="icon-btn"
+                  :class="{ active: showMetronomePanel || isPlaying }"
+                  title="Metronom"
+                >
+                  <i class="fa-solid fa-stopwatch"></i>
+                </button>
+
+                <transition name="pop-down">
+                  <div
+                    v-if="showMetronomePanel"
+                    class="floating-panel metronome-panel"
+                  >
+                    <div class="metro-row">
+                      <label>Tempo (BPM)</label>
+                      <div class="bpm-control">
+                        <input
+                          type="range"
+                          v-model.number="bpm"
+                          min="30"
+                          max="300"
+                        />
+                        <input
+                          type="number"
+                          v-model.number="bpm"
+                          class="bpm-input"
+                          min="10"
+                          max="500"
+                        />
+                      </div>
+                    </div>
+
+                    <div class="metro-row">
+                      <label>Styl</label>
+                      <select v-model="metroSoundType">
+                        <option value="classic">Klasyczny</option>
+                        <option value="rock">Rock (Drums)</option>
+                        <option value="hiphop">Hip-Hop</option>
+                      </select>
+                    </div>
+
+                    <div class="metro-row">
+                      <label>Metrum</label>
+                      <div class="time-sig-control">
+                        <button @click="metrum > 1 ? metrum-- : null">-</button>
+                        <span>{{ metrum }}/4</span>
+                        <button @click="metrum < 12 ? metrum++ : null">
+                          +
+                        </button>
+                      </div>
+                    </div>
+
+                    <div class="metro-actions">
+                      <button
+                        @click="togglePlay"
+                        class="play-btn"
+                        :class="{ playing: isPlaying }"
+                      >
+                        <i v-if="!isPlaying" class="fa-solid fa-play"></i>
+                        <i v-else class="fa-solid fa-stop"></i>
+                        {{ isPlaying ? 'STOP' : 'START' }}
+                      </button>
+                      <div class="beat-indicator">
+                        <div
+                          v-for="n in metrum"
+                          :key="n"
+                          class="beat-dot"
+                          :class="{ active: currentBeat === n - 1 && isPlaying, accent: n === 1 }"
+                        ></div>
+                      </div>
+                    </div>
+                  </div>
+                </transition>
+              </div>
+
+              <button @click="showLanding = true" class="back-btn">
+                ← Wróć
+              </button>
+            </div>
+          </div>
+          <div class="editor-wrapper">
+            <div class="sylab-container">
+              <div
+                v-for="(count, index) in syllableCounts"
+                :key="index"
+                class="sylab-line"
+                :class="{ 'zero': count === 0 }"
+              >
+                {{ count }}
+              </div>
+            </div>
+            <textarea
+              v-model="text"
+              name="text-editor"
+              id="text-editor"
+              wrap="off"
+              spellcheck="false"
+              placeholder="Zacznij pisać swój tekst piosenki..."
+              @mouseup="updateSelection"
+              @keyup="updateSelection"
+            ></textarea>
+          </div>
+        </main>
+      </transition>
+    </div>
+    <script src="app.js"></script>
+  </body>
+</html>
