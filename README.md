@@ -1,4 +1,4 @@
-# **✒️ Syllabae – Dokumentacja Techniczna**
+# **✒️ Syllabae - Dokumentacja Techniczna**
 
 **Syllabae** to SPA do pisania tekstów pod rytm. Pomaga liczyć sylaby i szukać rymów, żebyś nie musiał tego robić na palcach. Technologicznie: Vue 3 na froncie, Web Workers do mielenia danych i Web Audio API, żeby metronom trzymał tempo.
 
@@ -6,7 +6,7 @@ Poniżej krótki opis tego, co tam się dzieje.
 
 ## **🧠 Architektura Systemu**
 
-Całość jest sterowana zdarzeniami. Nie ma tu wielkiej filozofii – użytkownik klika/pisze, apka reaguje. Podzieliłem to na trzy niezależne kawałki, żeby sobie nie wchodziły w drogę:
+Całość jest sterowana zdarzeniami. Nie ma tu wielkiej filozofii - użytkownik klika/pisze, apka reaguje. Podzieliłem to na trzy niezależne kawałki, żeby sobie nie wchodziły w drogę:
 
 ### **Podział ról:**
 
@@ -23,7 +23,7 @@ Polski język jest na tyle regularny, że dało się to ogarnąć Regexami bez z
 **Jak to działa (countSyllables):** Analizujemy słowa szukając jąder sylaby. Zasadniczo:
 
 * Szukamy samogłosek {a, ą, e, ę, i, o, ó, u, y}.  
-* Mamy reguły na "i" – algorytm wie, że w słowie *piasek* "i" tylko zmiękcza (nie tworzy sylaby), a w *pijak* już tak.  
+* Mamy reguły na "i" - algorytm wie, że w słowie *piasek* "i" tylko zmiękcza (nie tworzy sylaby), a w *pijak* już tak.  
 * Dyftongi: Wyłapujemy sytuacje typu *au* (jedna sylaba w *auto*) kontra *o-u* (dwie w *oaza*).
 
 Licznik odświeża się w czasie rzeczywistym.
@@ -58,13 +58,13 @@ Efekt: Nawet jak główny wątek przymuli, dźwięk jest już zaplanowany i wyst
 
 Licznik sylab to osobny element obok pola tekstowego. Muszą się przewijać razem, co jest upierdliwe, gdy tekst zawija się do nowej linii (word-wrap), a licznik nie.
 
-**Algorytm:** Przy każdym scrollu przeliczamy wysokość linii. Jeśli linia w edytorze jest wyższa (bo tekst się zawinął), dodajemy odpowiedni margin w liczniku sylab. Matematyka nudna, ale działa – cyferki trzymają się swoich wersów.
+**Algorytm:** Przy każdym scrollu przeliczamy wysokość linii. Jeśli linia w edytorze jest wyższa (bo tekst się zawinął), dodajemy odpowiedni margin w liczniku sylab. Matematyka nudna, ale działa - cyferki trzymają się swoich wersów.
 
 ## **💾 Optymalizacja**
 
 ### **Słownik (slownik.txt)**
 
-Oryginalny SUBTLEX z OSF jest wielki i pełen śmieci. Przeczyściłem go skryptem w Pythonie – wyleciały archaizmy i słowa, których nikt nie używa. Został czysty tekst, który Worker wciąga do RAM-u bez problemu.
+Oryginalny SUBTLEX z OSF jest wielki i pełen śmieci. Przeczyściłem go skryptem w Pythonie - wyleciały archaizmy i słowa, których nikt nie używa. Został czysty tekst, który Worker wciąga do RAM-u bez problemu.
 
 ### **Stan (Vue)**
 
