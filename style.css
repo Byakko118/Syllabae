@@ -1,5 +1,3 @@
-/* --- ISTNIEJĄCE STYLE --- */
-/* (Wklej tu całą zawartość poprzedniego style.css, poniżej dodaję tylko nowe style dla zakładek) */
 * {
   box-sizing: border-box;
 }
@@ -23,7 +21,6 @@ body {
   align-items: center;
 }
 
-/* --- LANDING PAGE --- */
 .landing-page {
   position: absolute;
   top: 0;
@@ -173,7 +170,6 @@ body {
   color: rgba(255, 255, 255, 0.3);
 }
 
-/* --- MAIN APP --- */
 .main-container {
   width: 90vw;
   height: 90vh;
@@ -252,7 +248,6 @@ body {
   box-shadow: 0 0 10px rgba(0, 210, 255, 0.4);
 }
 
-/* --- FLOATING PANELS (Shared) --- */
 .panel-wrapper {
   position: relative;
 }
@@ -273,7 +268,6 @@ body {
   gap: 15px;
 }
 
-/* --- RHYME PANEL --- */
 .rhyme-panel {
   width: 320px;
   right: -50px;
@@ -287,7 +281,6 @@ body {
   letter-spacing: 1px;
 }
 
-/* --- ZAKŁADKI (NOWE) --- */
 .rhyme-tabs-header {
   display: flex;
   gap: 5px;
@@ -408,7 +401,6 @@ body {
   margin-bottom: 5px;
 }
 
-/* --- METRONOME PANEL (Reuse) --- */
 .metro-row {
   display: flex;
   flex-direction: column;
@@ -553,8 +545,6 @@ select {
   background: #ff00cc;
   box-shadow: 0 0 10px #ff00cc;
 }
-
-/* --- EDITOR & VUE TRANSITIONS --- */
 
 .editor-wrapper {
   display: flex;
