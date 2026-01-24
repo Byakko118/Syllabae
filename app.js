@@ -1,7 +1,6 @@
 const { createApp, ref, watch, onMounted, onUnmounted, computed } = Vue;
 
 function countSyllablesInWord(rawWord) {
-  // POPRAWKA: Dodano 'ć' do regexa
   const word = rawWord.toLowerCase().replace(/[^a-zqcąęćłńóśźż]/g, "");
   if (!word) return 0;
   const vowelsRegex = /[aąeęioóuy]/g;
@@ -26,7 +25,6 @@ function countSyllablesInLine(line) {
 
 createApp({
   setup() {
-    /* --- SEKCJA DŹWIĘKU --- */
     const audioContext = ref(null);
     const xylophoneBuffer = ref(null);
     const introBuffer = ref(null);
@@ -72,15 +70,12 @@ createApp({
       s.start(0);
     }
 
-    /* --- SEKCJA RYMÓW (WORKER) --- */
     const showRhymePanel = ref(false);
     const rhymeInput = ref("");
-    // Teraz trzymamy cały obiekt { deep: {...}, loose: {...} }
     const rhymeResultsRaw = ref({ deep: {}, loose: {} });
     const dictionaryCount = ref(0);
     const hasSearched = ref(false);
     
-    // Nowy ref do zakładek
     const rhymeTab = ref("deep"); // 'deep' lub 'loose'
 
     let dictWorker = null;
@@ -92,10 +87,8 @@ createApp({
         if (type === "READY") {
           dictionaryCount.value = count;
         } else if (type === "RESULTS") {
-          // Worker zwraca { deep: {...}, loose: {...} } lub null
           rhymeResultsRaw.value = results || { deep: {}, loose: {} };
           
-          // Automatyczne przełączanie: jeśli nie ma dokładnych (deep), ale są luźne, przełącz na luźne
           const hasDeep = Object.keys(rhymeResultsRaw.value.deep).length > 0;
           const hasLoose = Object.keys(rhymeResultsRaw.value.loose).length > 0;
           
@@ -120,12 +113,10 @@ createApp({
       if (dictWorker) dictWorker.postMessage({ type: "FIND", payload: { word: rhymeInput.value } });
     }
 
-    // Computed property, które zwraca listę dla AKTUALNEJ zakładki
     const currentRhymeList = computed(() => {
       return rhymeResultsRaw.value[rhymeTab.value] || {};
     });
 
-    // Helper sprawdzający czy są wyniki w AKTUALNEJ zakładce
     const hasAnyResults = computed(() => {
       return Object.keys(currentRhymeList.value).length > 0;
     });
@@ -154,7 +145,6 @@ createApp({
       this.$nextTick(() => { el.focus(); el.selectionStart = el.selectionEnd = s + word.length; });
     }
 
-    /* --- SEKCJA METRONOMU --- */
     const showMetronomePanel = ref(false);
     const isPlaying = ref(false);
     const bpm = ref(90);
@@ -223,7 +213,6 @@ createApp({
       } else cancelAnimationFrame(timerID);
     }
 
-    /* --- CORE --- */
     const showLanding = ref(true);
     const text = ref("");
     const syllableCounts = ref([]);
