@@ -30,3 +30,9 @@ test("wewnętrzne ubezdźwięcznienie: ławka = trawka", () => {
   assert.match(toPhonetic("prośba"), /proźba$/);
   assert.equal(getRhymeProfile("ławka").deep, getRhymeProfile("trawka").deep);
 });
+
+test("użytkowy paroksyton: -ika/-yka i -liśmy jak żeńskie", () => {
+  assert.equal(getRhymeProfile("matematyka").deep, getRhymeProfile("muzyka").deep);
+  assert.equal(getRhymeProfile("polityce").deep.endsWith("yce"), true);
+  assert.equal(getRhymeProfile("byliśmy").deep, getRhymeProfile("robiliśmy").deep);
+});
