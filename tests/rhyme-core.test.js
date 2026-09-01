@@ -24,3 +24,9 @@ test("ą/ę: kontekstowa realizacja, jedno jądro", () => {
   assert.equal(getRhymeProfile("idą").deep.includes("ą"), false);
   assert.notEqual(getRhymeProfile("idę").deep, getRhymeProfile("idą").deep);
 });
+
+test("wewnętrzne ubezdźwięcznienie: ławka = trawka", () => {
+  assert.match(toPhonetic("ławka"), /afka$/);
+  assert.match(toPhonetic("prośba"), /proźba$/);
+  assert.equal(getRhymeProfile("ławka").deep, getRhymeProfile("trawka").deep);
+});

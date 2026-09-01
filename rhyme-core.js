@@ -33,6 +33,42 @@
     return out;
   }
 
+  const DIGRAPHS = ["dż", "dź", "dz", "sz", "cz"];
+  const VOICE = {
+    b: "p", d: "t", g: "k", w: "f", z: "s", ź: "ś", ż: "sz",
+    dz: "c", dź: "ć", dż: "cz",
+    p: "b", t: "d", k: "g", f: "w", s: "z", ś: "ź", sz: "ż",
+    c: "dz", ć: "dź", cz: "dż"
+  };
+  const VOICED = new Set(["b", "d", "g", "w", "z", "ź", "ż", "dz", "dź", "dż"]);
+  const VOICELESS = new Set(["p", "t", "k", "f", "s", "ś", "sz", "c", "ć", "cz"]);
+
+  function tokenize(w) {
+    const toks = [];
+    for (let i = 0; i < w.length; ) {
+      const d = DIGRAPHS.find((g) => w.startsWith(g, i));
+      if (d) { toks.push(d); i += d.length; }
+      else { toks.push(w[i]); i += 1; }
+    }
+    return toks;
+  }
+
+  function isObstruent(t) { return VOICED.has(t) || VOICELESS.has(t); }
+
+  function forceVoicing(tok, voiced) {
+    if (voiced) return VOICED.has(tok) ? tok : (VOICE[tok] || tok);
+    return VOICELESS.has(tok) ? tok : (VOICE[tok] || tok);
+  }
+
+  function assimilate(w) {
+    const t = tokenize(w);
+    for (let i = t.length - 2; i >= 0; i--) {
+      if (!isObstruent(t[i]) || !isObstruent(t[i + 1])) continue;
+      t[i] = forceVoicing(t[i], VOICED.has(t[i + 1]));
+    }
+    return t.join("");
+  }
+
   function finalDevoice(w) {
     if (w.endsWith("dz")) return w.slice(0, -2) + "c";
     if (w.endsWith("dź")) return w.slice(0, -2) + "ć";
@@ -54,6 +90,7 @@
     w = w.replace(/ó/g, "u");
     w = w.replace(/x/g, "ks");
     w = expandNasals(w);
+    w = assimilate(w);
     w = finalDevoice(w);
     return w;
   }
