@@ -1,6 +1,6 @@
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
-const { toPhonetic, getRhymeProfile } = require("../rhyme-core.js");
+const { toPhonetic, getRhymeProfile, mapPosToCategory, suffixFamily } = require("../rhyme-core.js");
 
 test("ó ch rz x i wygłos", () => {
   assert.equal(toPhonetic("lód"), "lut");
@@ -35,4 +35,25 @@ test("użytkowy paroksyton: -ika/-yka i -liśmy jak żeńskie", () => {
   assert.equal(getRhymeProfile("matematyka").deep, getRhymeProfile("muzyka").deep);
   assert.equal(getRhymeProfile("polityce").deep.endsWith("yce"), true);
   assert.equal(getRhymeProfile("byliśmy").deep, getRhymeProfile("robiliśmy").deep);
+});
+
+test("NKJP flexemes", () => {
+  assert.equal(mapPosToCategory("ger:sg:nom:n:perf:aff"), "rzeczownik");
+  assert.equal(mapPosToCategory("pact:sg:nom:m1:imperf:aff"), "przymiotnik");
+  assert.equal(mapPosToCategory("ppas:sg:nom:n:perf"), "przymiotnik");
+  assert.equal(mapPosToCategory("praet:sg:m1:perf"), "czasownik");
+  assert.equal(mapPosToCategory("cond:sg:m1:imperf"), "czasownik");
+  assert.equal(mapPosToCategory("fin:sg:ter:imperf"), "czasownik");
+  assert.equal(mapPosToCategory("verb"), "czasownik");
+  assert.equal(mapPosToCategory("numcol"), "liczebnik");
+  assert.equal(mapPosToCategory("tsym"), "inne");
+});
+
+test("suffix families", () => {
+  assert.equal(suffixFamily("kochanie"), "anie");
+  assert.equal(suffixFamily("śpiewanie"), "anie");
+  assert.equal(suffixFamily("kochali"), "ali");
+  assert.equal(suffixFamily("miłego"), "ego");
+  assert.equal(suffixFamily("miłość"), "osc");
+  assert.equal(suffixFamily("woda"), null);
 });

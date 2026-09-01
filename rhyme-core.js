@@ -118,7 +118,61 @@
     return { deep, loose };
   }
 
-  const api = { toPhonetic, getRhymeProfile, VOWELS };
+  function mapPosToCategory(rawTag) {
+    if (!rawTag) return "inne";
+    const tag = rawTag.split(":")[0].toLowerCase();
+    switch (tag) {
+      case "subst":
+      case "depr":
+      case "ger":
+        return "rzeczownik";
+      case "adj":
+      case "adja":
+      case "adjp":
+      case "adjc":
+      case "pact":
+      case "ppas":
+      case "pacta":
+        return "przymiotnik";
+      case "verb":
+      case "pred":
+      case "fin":
+      case "praet":
+      case "impt":
+      case "inf":
+      case "imps":
+      case "bedzie":
+      case "aglt":
+      case "winien":
+      case "cond":
+      case "pcon":
+      case "pant":
+        return "czasownik";
+      case "adv":
+        return "przysłówek";
+      case "pron":
+      case "ppron12":
+      case "ppron3":
+      case "siebie":
+        return "zaimek";
+      case "num":
+      case "numcol":
+        return "liczebnik";
+      default:
+        return "inne";
+    }
+  }
+
+  function suffixFamily(word) {
+    const w = word.toLowerCase();
+    if (/(anie|eniu|ania|aniem|enie|eniu)$/.test(w)) return "anie";
+    if (/(ali|ały|eli|ely)$/.test(w)) return "ali";
+    if (/(ego|emu|ych|ymi)$/.test(w)) return "ego";
+    if (/ość$/.test(w)) return "osc";
+    return null;
+  }
+
+  const api = { toPhonetic, getRhymeProfile, mapPosToCategory, suffixFamily, VOWELS };
   if (typeof self !== "undefined") Object.assign(self, api);
   if (typeof module !== "undefined" && module.exports) module.exports = api;
 })(typeof self !== "undefined" ? self : this);
