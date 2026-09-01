@@ -19,12 +19,12 @@
       else if (n0 === "ł" || (!isA && n0 === "l")) repl = isA ? "o" : "e";
       else if (n0 === "p" || n0 === "b") repl = isA ? "om" : "em";
       else if (
+        n0 === "ć" || n2 === "ci" || n2 === "dź" || n3 === "dzi"
+      ) repl = isA ? "oń" : "eń";
+      else if (
         n0 === "t" || n0 === "d" || n0 === "c" ||
         n2 === "dz" || n2 === "cz"
       ) repl = isA ? "on" : "en";
-      else if (
-        n0 === "ć" || n2 === "ci" || n2 === "dź" || n3 === "dzi"
-      ) repl = isA ? "oń" : "eń";
       else if (n0 === "k" || n0 === "g") repl = isA ? "oŋ" : "eŋ";
       else if ("szżśźfwh".includes(n0) || n2 === "sz") repl = isA ? "o~" : "e~";
       else repl = isA ? "o~" : "e~";
@@ -60,8 +60,16 @@
     return VOICELESS.has(tok) ? tok : (VOICE[tok] || tok);
   }
 
+  function isVoicelessTrigger(t) {
+    return VOICELESS.has(t) || t === "h";
+  }
+
   function assimilate(w) {
     const t = tokenize(w);
+    for (let i = 0; i < t.length - 1; i++) {
+      if (!isVoicelessTrigger(t[i])) continue;
+      if (t[i + 1] === "ż") t[i + 1] = "sz";
+    }
     for (let i = t.length - 2; i >= 0; i--) {
       if (!isObstruent(t[i]) || !isObstruent(t[i + 1])) continue;
       t[i] = forceVoicing(t[i], VOICED.has(t[i + 1]));
@@ -70,17 +78,11 @@
   }
 
   function finalDevoice(w) {
-    if (w.endsWith("dz")) return w.slice(0, -2) + "c";
-    if (w.endsWith("dź")) return w.slice(0, -2) + "ć";
-    if (w.endsWith("dż")) return w.slice(0, -2) + "cz";
-    if (w.endsWith("b")) return w.slice(0, -1) + "p";
-    if (w.endsWith("d")) return w.slice(0, -1) + "t";
-    if (w.endsWith("g")) return w.slice(0, -1) + "k";
-    if (w.endsWith("w")) return w.slice(0, -1) + "f";
-    if (w.endsWith("z")) return w.slice(0, -1) + "s";
-    if (w.endsWith("ź")) return w.slice(0, -1) + "ś";
-    if (w.endsWith("ż")) return w.slice(0, -1) + "sz";
-    return w;
+    const t = tokenize(w);
+    if (!t.length) return w;
+    const last = t[t.length - 1];
+    if (isObstruent(last)) t[t.length - 1] = forceVoicing(last, false);
+    return t.join("");
   }
 
   function toPhonetic(word) {

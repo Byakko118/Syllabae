@@ -19,6 +19,12 @@ test("ą/ę: kontekstowa realizacja, jedno jądro", () => {
   assert.equal(toPhonetic("wzięli"), "wzieli");
   assert.equal(toPhonetic("zaczął"), "zaczoł");
   assert.equal(toPhonetic("wąż"), "wo~sz");
+  assert.equal(toPhonetic("będzie"), "beńdzie");
+  assert.equal(toPhonetic("chęci"), "heńci");
+  assert.equal(toPhonetic("sądzi"), "sońdzi");
+  assert.equal(toPhonetic("pędź"), "peńć");
+  assert.equal(toPhonetic("pięć"), "pieńć");
+  assert.equal(toPhonetic("kręć"), "kreńć");
   assert.equal(getRhymeProfile("kąt").deep, getRhymeProfile("front").deep); // ont
   assert.equal(getRhymeProfile("idę").deep.includes("ę"), false);
   assert.equal(getRhymeProfile("idą").deep.includes("ą"), false);
@@ -29,6 +35,16 @@ test("wewnętrzne ubezdźwięcznienie: ławka = trawka", () => {
   assert.match(toPhonetic("ławka"), /afka$/);
   assert.match(toPhonetic("prośba"), /proźba$/);
   assert.equal(getRhymeProfile("ławka").deep, getRhymeProfile("trawka").deep);
+});
+
+test("progresywne rz po bezdźwięcznej: pszemoc, nie bżut", () => {
+  assert.equal(toPhonetic("przód"), "pszut");
+  assert.equal(toPhonetic("trzeba"), "tszeba");
+  assert.equal(toPhonetic("krzak"), "kszak");
+  assert.equal(toPhonetic("chrzest"), "hszest");
+  assert.equal(toPhonetic("patrz"), "patsz");
+  assert.equal(toPhonetic("wiatrze"), "wiatsze");
+  assert.equal(toPhonetic("rzeka"), "żeka");
 });
 
 test("użytkowy paroksyton: -ika/-yka i -liśmy jak żeńskie", () => {
