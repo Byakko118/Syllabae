@@ -197,7 +197,37 @@
     };
   }
 
+  function sectionRange(lines, index) {
+    let start = 0;
+    for (let i = Math.min(index, lines.length - 1); i >= 0; i--) {
+      if (isSectionLine(lines[i])) {
+        start = i + 1;
+        break;
+      }
+    }
+    let end = lines.length;
+    for (let i = Math.max(start, index + 1); i < lines.length; i++) {
+      if (isSectionLine(lines[i])) {
+        end = i;
+        break;
+      }
+    }
+    return { start, end };
+  }
+
+  function applyDensity(lines, targets, index, value) {
+    const { start, end } = sectionRange(lines, index);
+    return lines.map((line, i) => {
+      const current = targets && targets[i] !== undefined ? targets[i] : null;
+      if (i < start || i >= end) return current;
+      if (line.trim() === "") return null;
+      return value;
+    });
+  }
+
   const api = {
+    sectionRange,
+    applyDensity,
     isSectionLine,
     DRAFT_KEY,
     buildDraft,

@@ -274,6 +274,38 @@
                 <i class="fa-solid fa-xmark"></i> Wyczyść
               </button>
             </div>
+            <div class="craft-group">
+              <span class="craft-label">Gęstość</span>
+              <button
+                v-for="n in [8, 12, 16]"
+                :key="n"
+                class="chip-btn chip-num"
+                :class="{ active: activeDensity === n }"
+                @mousedown.prevent
+                @click="applyDensityPreset(n)"
+                :title="'Cel ' + n + ' sylab dla wszystkich linii tej sekcji'"
+              >
+                {{ n }}
+              </button>
+              <input
+                type="number"
+                class="chip-input"
+                v-model.number="customDensity"
+                min="1"
+                max="40"
+                placeholder="inne"
+                title="Własna liczba sylab (1–40), Enter zatwierdza"
+                @keyup.enter="applyDensityPreset(customDensity)"
+              />
+              <button
+                class="chip-btn"
+                @mousedown.prevent
+                @click="applyDensityPreset(null)"
+                title="Usuń cele wszystkich linii tej sekcji"
+              >
+                <i class="fa-solid fa-eraser"></i> Bez celów
+              </button>
+            </div>
             <div class="craft-status">
               Linia {{ cursorLine + 1 }}:
               <b>{{ currentCount }}</b> sylab<template v-if="currentTarget != null">

@@ -233,3 +233,29 @@ test("sekcje nie dostają liter i resetują schemat", () => {
   assert.deepEqual(out.map((o) => !!o.section), [true, false, false, true, false, false]);
   assert.equal(out[1].rhymed, false);
 });
+
+const { sectionRange, applyDensity } = require("../lyric-core.js");
+
+test("sectionRange: cały dokument bez znaczników", () => {
+  assert.deepEqual(sectionRange(["a", "b", "c"], 1), { start: 0, end: 3 });
+});
+
+test("sectionRange: od poprzedniego do następnego znacznika", () => {
+  const lines = ["[Zwrotka]", "a", "b", "[Refren]", "c", "d"];
+  assert.deepEqual(sectionRange(lines, 2), { start: 1, end: 3 });
+  assert.deepEqual(sectionRange(lines, 5), { start: 4, end: 6 });
+  assert.deepEqual(sectionRange(lines, 3), { start: 4, end: 6 });
+  assert.deepEqual(sectionRange(["x", "[Refren]", "c"], 0), { start: 0, end: 1 });
+});
+
+test("applyDensity: cel tylko dla niepustych linii w bieżącej sekcji", () => {
+  const lines = ["[Zwrotka]", "a", "", "b", "[Refren]", "c"];
+  const out = applyDensity(lines, [null, null, null, null, null, 7], 1, 12);
+  assert.deepEqual(out, [null, 12, null, 12, null, 7]);
+});
+
+test("applyDensity: bez znaczników obejmuje cały dokument, null czyści", () => {
+  const lines = ["a", "b", ""];
+  assert.deepEqual(applyDensity(lines, [], 0, 8), [8, 8, null]);
+  assert.deepEqual(applyDensity(lines, [8, 8, null], 1, null), [null, null, null]);
+});

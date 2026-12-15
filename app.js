@@ -272,6 +272,29 @@ createApp({
     function clearTarget() {
       setTarget(cursorLine.value, null);
     }
+
+    const customDensity = ref(null);
+
+    function applyDensityPreset(value) {
+      if (value !== null) {
+        const n = Math.round(Number(value));
+        if (!Number.isFinite(n) || n < 1 || n > 40) return;
+        value = n;
+      }
+      lineTargets.value = applyDensity(lines.value, lineTargets.value, cursorLine.value, value);
+    }
+
+    const activeDensity = computed(() => {
+      const { start, end } = sectionRange(lines.value, cursorLine.value);
+      let found = null;
+      for (let i = start; i < end; i++) {
+        if (lines.value[i].trim() === "") continue;
+        const t = lineTargets.value[i];
+        if (t == null || (found !== null && t !== found)) return null;
+        found = t;
+      }
+      return found;
+    });
     function enterApp() { playIntroSound(); showLanding.value=false; }
     
     function syncScroll() {
@@ -369,7 +392,7 @@ createApp({
 
     return {
       showLanding, enterApp, text, syllableCounts, schemeInfo, playTone,
-      savedLabel, toast, copyLyrics,
+      savedLabel, toast, copyLyrics, customDensity, applyDensityPreset, activeDensity,
       lineTargets, cursorLine, updateCursor, currentCount, currentTarget, prevTarget, pinTarget, matchPreviousTarget, clearTarget, isMismatch,
       showMetronomePanel, toggleMetronomePanel, bpm, metrum, metroSoundType, isPlaying, togglePlay, currentBeat,
       showRhymePanel, toggleRhymePanel, rhymeInput, rhymeTab, currentRhymeList, findRhymes, insertRhyme, hasSearched, updateSelection, dictionaryCount, hasAnyResults,

@@ -636,6 +636,37 @@ select {
   cursor: default;
 }
 
+.chip-num {
+  min-width: 36px;
+  padding: 5px 10px;
+  font-family: "Consolas", monospace;
+  font-weight: bold;
+}
+.chip-input {
+  width: 58px;
+  background: #111;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 999px;
+  color: #00d2ff;
+  font-family: "Consolas", monospace;
+  font-size: 0.8rem;
+  padding: 5px 8px;
+  text-align: center;
+  outline: none;
+  -moz-appearance: textfield;
+}
+.chip-input::-webkit-outer-spin-button,
+.chip-input::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+.chip-input:focus {
+  border-color: #00d2ff;
+}
+.chip-input::placeholder {
+  color: #666;
+}
+
 .craft-end {
   margin-left: auto;
   gap: 12px;
