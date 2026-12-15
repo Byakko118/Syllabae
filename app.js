@@ -1,4 +1,4 @@
-const { createApp, ref, watch, onMounted, onUnmounted, computed } = Vue;
+const { createApp, ref, watch, onMounted, onUnmounted, computed, nextTick } = Vue;
 
 createApp({
   setup() {
@@ -230,6 +230,7 @@ createApp({
     const schemeInfo = computed(() => analyzeScheme(lines.value));
 
     const lineTargets = ref([null]);
+    const alternates = ref([null]);
     const cursorLine = ref(0);
     let restoring = false;
 
@@ -237,7 +238,10 @@ createApp({
       text,
       (next, prev) => {
         if (restoring) return;
-        lineTargets.value = remapByLine(lineTargets.value, prev.split("\n"), next.split("\n"));
+        const prevLines = prev.split("\n");
+        const nextLines = next.split("\n");
+        lineTargets.value = remapByLine(lineTargets.value, prevLines, nextLines);
+        alternates.value = remapByLine(alternates.value, prevLines, nextLines);
       },
       { flush: "sync" }
     );
@@ -271,6 +275,50 @@ createApp({
     }
     function clearTarget() {
       setTarget(cursorLine.value, null);
+    }
+
+    const currentAlt = computed(() => alternates.value[cursorLine.value] || null);
+    const currentAltCount = computed(() => (currentAlt.value ? countSyllablesInLine(currentAlt.value) : 0));
+
+    function setAlternate(index, value) {
+      const next = alternates.value.slice();
+      next[index] = value;
+      alternates.value = next;
+    }
+
+    function replaceLine(index, value) {
+      const all = lines.value.slice();
+      all[index] = value;
+      text.value = all.join("\n");
+      nextTick(() => {
+        const el = document.getElementById("text-editor");
+        if (!el) return;
+        const pos = all.slice(0, index + 1).join("\n").length;
+        el.focus();
+        el.selectionStart = el.selectionEnd = pos;
+        updateCursor({ target: el });
+      });
+    }
+
+    function saveAlternate() {
+      const i = cursorLine.value;
+      const line = lines.value[i];
+      if (!line || line.trim() === "") return;
+      setAlternate(i, line);
+      showToast("Zapisano wariant alternatywny linii " + (i + 1));
+    }
+
+    function swapAlternate() {
+      const i = cursorLine.value;
+      const alt = alternates.value[i];
+      if (!alt) return;
+      const old = lines.value[i];
+      replaceLine(i, alt);
+      setAlternate(i, old.trim() === "" ? null : old);
+    }
+
+    function clearAlternate() {
+      setAlternate(cursorLine.value, null);
     }
 
     const customDensity = ref(null);
@@ -314,6 +362,7 @@ createApp({
         const draft = buildDraft({
           text: text.value,
           lineTargets: lineTargets.value,
+          alternates: alternates.value,
           bpm: bpm.value,
           metrum: metrum.value,
           metroSoundType: metroSoundType.value,
@@ -337,6 +386,7 @@ createApp({
       text.value = draft.text;
       restoring = false;
       lineTargets.value = draft.lineTargets;
+      alternates.value = draft.alternates;
       bpm.value = draft.bpm;
       metrum.value = draft.metrum;
       metroSoundType.value = draft.metroSoundType;
@@ -344,7 +394,7 @@ createApp({
     }
 
     restoreDraft();
-    watch([text, lineTargets, bpm, metrum, metroSoundType], () => {
+    watch([text, lineTargets, alternates, bpm, metrum, metroSoundType], () => {
       clearTimeout(saveTimer);
       saveTimer = setTimeout(saveDraft, 400);
     }, { deep: true });
@@ -392,7 +442,7 @@ createApp({
 
     return {
       showLanding, enterApp, text, syllableCounts, schemeInfo, playTone,
-      savedLabel, toast, copyLyrics, customDensity, applyDensityPreset, activeDensity,
+      savedLabel, toast, copyLyrics, alternates, currentAlt, currentAltCount, saveAlternate, swapAlternate, clearAlternate, countSyllablesInLine, customDensity, applyDensityPreset, activeDensity,
       lineTargets, cursorLine, updateCursor, currentCount, currentTarget, prevTarget, pinTarget, matchPreviousTarget, clearTarget, isMismatch,
       showMetronomePanel, toggleMetronomePanel, bpm, metrum, metroSoundType, isPlaying, togglePlay, currentBeat,
       showRhymePanel, toggleRhymePanel, rhymeInput, rhymeTab, currentRhymeList, findRhymes, insertRhyme, hasSearched, updateSelection, dictionaryCount, hasAnyResults,

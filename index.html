@@ -306,6 +306,27 @@
                 <i class="fa-solid fa-eraser"></i> Bez celów
               </button>
             </div>
+            <div class="craft-group">
+              <span class="craft-label">Alt</span>
+              <button
+                class="chip-btn"
+                :disabled="currentCount === 0"
+                @mousedown.prevent
+                @click="saveAlternate"
+                title="Zapisz tę linię jako wariant alternatywny"
+              >
+                <i class="fa-regular fa-bookmark"></i> Zapisz alt
+              </button>
+              <button
+                class="chip-btn"
+                :disabled="!currentAlt"
+                @mousedown.prevent
+                @click="swapAlternate"
+                title="Zamień linię z zapisanym wariantem"
+              >
+                <i class="fa-solid fa-right-left"></i> Zamień
+              </button>
+            </div>
             <div class="craft-status">
               Linia {{ cursorLine + 1 }}:
               <b>{{ currentCount }}</b> sylab<template v-if="currentTarget != null">
@@ -332,6 +353,14 @@
                   'current': index === cursorLine
                 }"
               >
+                <span
+                  v-if="alternates[index]"
+                  class="sy-alt"
+                  :class="{ 'alt-fit': lineTargets[index] != null && !isMismatch(countSyllablesInLine(alternates[index]), lineTargets[index]) }"
+                  :title="'Alt: ' + alternates[index]"
+                  >~{{ countSyllablesInLine(alternates[index]) }}</span
+                >
+                <span v-else class="sy-alt"></span>
                 <span class="sy-count">{{ count }}<span v-if="lineTargets[index] != null" class="sy-target">/{{ lineTargets[index] }}</span></span>
                 <span
                   class="sy-letter"
@@ -356,6 +385,18 @@
               @input="updateCursor"
               @focus="updateCursor"
             ></textarea>
+            <transition name="pop-down">
+              <div v-if="currentAlt" class="alt-popover">
+                <span class="alt-tag">ALT · ~{{ currentAltCount }} sylab</span>
+                <span class="alt-text">{{ currentAlt }}</span>
+                <button class="chip-btn" @mousedown.prevent @click="swapAlternate">
+                  <i class="fa-solid fa-right-left"></i> Zamień
+                </button>
+                <button class="chip-btn" @mousedown.prevent @click="clearAlternate" title="Usuń wariant">
+                  <i class="fa-solid fa-xmark"></i>
+                </button>
+              </div>
+            </transition>
           </div>
         </main>
       </transition>
