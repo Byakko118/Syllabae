@@ -171,6 +171,19 @@
                 </transition>
               </div>
 
+              <div
+                v-if="isPlaying && !showMetronomePanel"
+                class="header-pulse"
+                :title="'Metronom: ' + bpm + ' BPM'"
+              >
+                <span
+                  v-for="n in metrum"
+                  :key="n"
+                  class="pulse-dot"
+                  :class="{ active: currentBeat === n - 1, accent: n === 1 }"
+                ></span>
+              </div>
+
               <div class="panel-wrapper">
                 <button
                   @click="toggleMetronomePanel"
@@ -235,13 +248,15 @@
                         <i v-else class="fa-solid fa-stop"></i>
                         {{ isPlaying ? 'STOP' : 'START' }}
                       </button>
-                      <div class="beat-indicator">
+                      <div class="beat-indicator" aria-label="Aktualny takt">
                         <div
                           v-for="n in metrum"
                           :key="n"
                           class="beat-dot"
                           :class="{ active: currentBeat === n - 1 && isPlaying, accent: n === 1 }"
-                        ></div>
+                        >
+                          {{ n }}
+                        </div>
                       </div>
                     </div>
                   </div>

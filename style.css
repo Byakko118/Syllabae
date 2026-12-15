@@ -555,26 +555,70 @@ select {
 
 .beat-indicator {
   display: flex;
-  gap: 5px;
-  height: 10px;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  min-height: 30px;
 }
 
 .beat-dot {
-  width: 10px;
-  height: 10px;
+  width: 30px;
+  height: 30px;
   border-radius: 50%;
-  background: #333;
-  transition: background 0.05s;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: "Consolas", monospace;
+  font-size: 0.8rem;
+  font-weight: bold;
+  color: #555;
+  background: #262626;
+  border: 1px solid #3a3a3a;
+  transition: background 0.06s, transform 0.12s ease-out, box-shadow 0.12s ease-out;
+}
+
+.beat-dot.accent {
+  border-color: rgba(255, 0, 204, 0.45);
 }
 
 .beat-dot.active {
   background: #00d2ff;
-  box-shadow: 0 0 10px #00d2ff;
+  border-color: #00d2ff;
+  color: #00131a;
+  transform: scale(1.18);
+  box-shadow: 0 0 16px rgba(0, 210, 255, 0.85);
 }
 .beat-dot.active.accent {
   background: #ff00cc;
-  box-shadow: 0 0 10px #ff00cc;
+  border-color: #ff00cc;
+  color: #fff;
+  box-shadow: 0 0 16px rgba(255, 0, 204, 0.85);
 }
+
+.header-pulse {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 0 4px;
+}
+
+.pulse-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #333;
+  transition: background 0.06s, transform 0.12s ease-out, box-shadow 0.12s ease-out;
+}
+.pulse-dot.active {
+  background: #00d2ff;
+  transform: scale(1.35);
+  box-shadow: 0 0 10px rgba(0, 210, 255, 0.9);
+}
+.pulse-dot.active.accent {
+  background: #ff00cc;
+  box-shadow: 0 0 10px rgba(255, 0, 204, 0.9);
+}
+
 
 .craft-toolbar {
   display: flex;
