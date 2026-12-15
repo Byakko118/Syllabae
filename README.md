@@ -73,3 +73,19 @@ Bez zbędnych bibliotek typu Pinia. Zmienne są reaktywne. Jak zmienisz BPM, res
 ## **🎨 CSS (Glassmorphism)**
 
 Wygląda ładnie, ale rozmycie tła (backdrop-filter) zjada GPU. Użyłem warstw i will-change, żeby te animowane kryształki w tle nie powodowały klatkowania przy szybkim pisaniu.
+
+## **🎤 Narzędzia warsztatowe (v1.6)**
+
+Wszystko działa lokalnie w przeglądarce, bez backendu i bez generowania tekstu przez AI. Edytor to nadal zwykły `<textarea>`, a dodatki siedzą w rynnie z sylabami i w pasku narzędzi nad nią.
+
+* **Rymy o tej samej liczbie sylab** - wyniki wyszukiwarki są filtrowane do długości szukanego słowa (przełącznik "tylko N-sylabowe").
+* **Litery schematu** (A, B, C…) przy każdej linii - tylko rymy dokładne. Rym gramatyczny (np. *-anie*, *-łem*, *-ości*) ma przygaszoną literę z dopiskiem `gr`, rym "szlachetny" świeci.
+* **Cele sylab (opt-in)** - "Przypnij", "Jak wyżej", "Wyczyść"; rynna pokazuje `11/10` i podświetla niezgodność na ciepło, nie na czerwono.
+* **Autozapis i kopiowanie** - szkic ląduje w `localStorage` (`syllabae.draft.v1`), przycisk w nagłówku kopiuje sam tekst.
+* **Sekcje** - linie `[Zwrotka]`, `[Refren]`, `[Bridge]`, `[Pre-chorus]`, `[Outro]`, `[Intro]` mają 0 sylab, znak `§` i zaczynają schemat od nowa.
+* **Gęstość rapu** - chipy 8 / 12 / 16 / własna ustawiają cel dla całej sekcji jednym kliknięciem.
+* **Wariant alternatywny linii** - "Zapisz alt" / "Zamień", podpowiedź `~N` w rynnie.
+* **Rym składany** - fioletowe `⋯`, gdy końcówka kilku słów pasuje samogłoskami do innej linii (np. *po co mi* / *sokoli*). Tylko wykrywanie.
+* **Puls metronomu** - duże, numerowane kropki w panelu i mały puls w nagłówku, gdy panel jest zamknięty.
+
+Testy: `node --test tests/*.test.js`.
