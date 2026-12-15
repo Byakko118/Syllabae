@@ -227,7 +227,7 @@ createApp({
     const text = ref("");
     const lines = computed(() => text.value.split("\n"));
     const syllableCounts = computed(() => lines.value.map(countSyllablesInLine));
-    const schemeLetters = computed(() => computeSchemeLetters(lines.value));
+    const schemeInfo = computed(() => analyzeScheme(lines.value));
     function enterApp() { playIntroSound(); showLanding.value=false; }
     
     function syncScroll() {
@@ -241,7 +241,7 @@ createApp({
     onUnmounted(() => { if(timerID) cancelAnimationFrame(timerID); dictWorker?.terminate(); });
 
     return {
-      showLanding, enterApp, text, syllableCounts, schemeLetters, playTone,
+      showLanding, enterApp, text, syllableCounts, schemeInfo, playTone,
       showMetronomePanel, toggleMetronomePanel, bpm, metrum, metroSoundType, isPlaying, togglePlay, currentBeat,
       showRhymePanel, toggleRhymePanel, rhymeInput, rhymeTab, currentRhymeList, findRhymes, insertRhyme, hasSearched, updateSelection, dictionaryCount, hasAnyResults,
       rhymeSyllables, sameSyllablesOnly, filteredOut

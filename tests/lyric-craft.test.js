@@ -84,3 +84,29 @@ test("assignLetters: po Z litery przechodzą w A2, B2...", () => {
   assert.equal(new Set(letters).size, 30);
   assert.deepEqual(assignLetters([null, "x", null, "x"]), [null, "A", null, "A"]);
 });
+
+const { analyzeScheme } = require("../lyric-core.js");
+
+test("gramatyczny rym: ten sam klucz deep i ta sama rodzina końcówek", () => {
+  const out = analyzeScheme(["lubię kochanie", "lubię śpiewanie", "idę przez miasto", "jem ciasto"]);
+  assert.deepEqual(out.map((o) => o.letter), ["A", "A", "B", "B"]);
+  assert.deepEqual(out.map((o) => o.gram), [true, true, false, false]);
+});
+
+test("szlachetny rym (bez wspólnej rodziny) nie jest gramatyczny", () => {
+  const out = analyzeScheme(["on przyszedł tu pierwszy", "i mówił o nas", "taki to czas", "nie zasnę"]);
+  assert.equal(out.every((o) => o.gram === false), true);
+});
+
+test("czas przeszły: robiłem / mówiłem to rym gramatyczny", () => {
+  const out = analyzeScheme(["wszystko robiłem", "o tobie mówiłem"]);
+  assert.deepEqual(out.map((o) => o.letter), ["A", "A"]);
+  assert.deepEqual(out.map((o) => o.gram), [true, true]);
+});
+
+test("gram: pusta linia i samotna linia nie są gramatyczne", () => {
+  const out = analyzeScheme(["kochanie", "", "dom"]);
+  assert.equal(out[0].gram, false);
+  assert.equal(out[1].letter, null);
+  assert.equal(out[1].gram, false);
+});

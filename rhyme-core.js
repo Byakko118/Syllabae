@@ -170,7 +170,10 @@
     if (/(anie|eniu|ania|aniem|enie|eniu)$/.test(w)) return "anie";
     if (/(ali|ały|eli|ely)$/.test(w)) return "ali";
     if (/(ego|emu|ych|ymi)$/.test(w)) return "ego";
-    if (/ość$/.test(w)) return "osc";
+    if (/(ość|ości|ością|ościach|ościami|ościom)$/.test(w)) return "osc";
+    if (/(łem|łam|łeś|łaś|liśmy|łyśmy)$/.test(w)) return "praet";
+    if (/(ować|ujesz|uje|ujemy)$/.test(w)) return "owac";
+    if (/[aąeęioóuy].+(ach|ami|om)$/.test(w)) return "przyp";
     return null;
   }
 

@@ -252,7 +252,15 @@
                 :class="{ 'zero': count === 0 }"
               >
                 <span class="sy-count">{{ count }}</span>
-                <span class="sy-letter">{{ schemeLetters[index] }}</span>
+                <span
+                  class="sy-letter"
+                  :class="{
+                    'scheme-gram': schemeInfo[index].gram,
+                    'scheme-noble': schemeInfo[index].rhymed && !schemeInfo[index].gram
+                  }"
+                  :title="schemeInfo[index].gram ? 'rym gramatyczny' : schemeInfo[index].rhymed ? 'rym dokładny' : ''"
+                  >{{ schemeInfo[index].letter }}</span
+                >
               </div>
             </div>
             <textarea

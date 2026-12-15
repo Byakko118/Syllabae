@@ -602,9 +602,9 @@ select {
 
 .sylab-line {
   display: grid;
-  grid-template-columns: 1fr 2.4ch;
+  grid-template-columns: 1fr 3ch;
   column-gap: 8px;
-  align-items: baseline;
+  align-items: start;
   height: 1.8rem;
   font-weight: bold;
   white-space: nowrap;
@@ -615,7 +615,24 @@ select {
 .sy-letter {
   text-align: left;
   font-weight: normal;
-  color: rgba(0, 210, 255, 0.6);
+  color: rgba(0, 210, 255, 0.35);
+}
+.sy-letter.scheme-noble {
+  color: #00d2ff;
+  font-weight: bold;
+  text-shadow: 0 0 8px rgba(0, 210, 255, 0.35);
+}
+.sy-letter.scheme-gram {
+  color: #7d8790;
+}
+.sy-letter.scheme-gram::after {
+  content: "gr";
+  margin-left: 1px;
+  font-size: 0.68em;
+  line-height: 0;
+  position: relative;
+  top: -0.5em;
+  color: #86909a;
 }
 .sylab-line.zero {
   color: #00d2ff;

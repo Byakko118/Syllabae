@@ -61,18 +61,42 @@
     });
   }
 
-  function deepKey(line) {
+  function lineKeys(line) {
     const w = lastWord(line);
-    return w ? rhymeCore.getRhymeProfile(w).deep : null;
+    if (!w) return { word: null, deep: null, family: null };
+    return {
+      word: w,
+      deep: rhymeCore.getRhymeProfile(w).deep,
+      family: rhymeCore.suffixFamily(w),
+    };
+  }
+
+  function analyzeScheme(lines) {
+    const keys = lines.map(lineKeys);
+    const letters = assignLetters(keys.map((k) => k.deep));
+    return keys.map((k, i) => {
+      let gram = false;
+      const rhymed = k.deep !== null && keys.some((o, j) => j !== i && o.deep === k.deep);
+      if (k.family) {
+        for (let j = 0; j < keys.length; j++) {
+          if (j !== i && keys[j].deep === k.deep && keys[j].family === k.family) {
+            gram = true;
+            break;
+          }
+        }
+      }
+      return { letter: letters[i], gram, rhymed };
+    });
   }
 
   function computeSchemeLetters(lines) {
-    return assignLetters(lines.map(deepKey));
+    return analyzeScheme(lines).map((o) => o.letter);
   }
 
   const api = {
     lastWord,
     assignLetters,
+    analyzeScheme,
     computeSchemeLetters,
     countSyllablesInWord,
     countSyllablesInLine,
