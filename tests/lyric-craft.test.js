@@ -209,3 +209,27 @@ test("parseDraft: cele i alternatywy dopasowane do liczby linii", () => {
   assert.deepEqual(d.lineTargets, [1, 2]);
   assert.deepEqual(d.alternates, ["z", null]);
 });
+
+const { isSectionLine } = require("../lyric-core.js");
+
+test("znaczniki sekcji są rozpoznawane", () => {
+  for (const l of ["[Refren]", "  [Zwrotka 1]  ", "[refren x2]", "[Bridge]", "[Pre-chorus]", "[Outro]", "[Intro]", "[Zwrotka 2: Gość]"]) {
+    assert.equal(isSectionLine(l), true, l);
+  }
+  for (const l of ["Refren", "[Coda]", "to jest [Refren] w tekście", "", "[Refren] a potem tekst"]) {
+    assert.equal(isSectionLine(l), false, l);
+  }
+});
+
+test("linia sekcji ma 0 sylab", () => {
+  assert.equal(countSyllablesInLine("[Zwrotka 1]"), 0);
+  assert.equal(countSyllablesInLine("[Refren]"), 0);
+});
+
+test("sekcje nie dostają liter i resetują schemat", () => {
+  const lines = ["[Zwrotka 1]", "miasto", "kwiat", "[Refren]", "świat", "ciasto"];
+  const out = analyzeScheme(lines);
+  assert.deepEqual(out.map((o) => o.letter), [null, "A", "B", null, "A", "B"]);
+  assert.deepEqual(out.map((o) => !!o.section), [true, false, false, true, false, false]);
+  assert.equal(out[1].rhymed, false);
+});

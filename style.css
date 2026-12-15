@@ -746,6 +746,13 @@ select {
 .sylab-line.sylab-mismatch .sy-count {
   color: #ffb347;
 }
+.sylab-line.sylab-section .sy-count {
+  color: #4a4a4a;
+}
+.sylab-line.sylab-section .sy-letter {
+  color: rgba(0, 210, 255, 0.55);
+  font-weight: bold;
+}
 .sylab-line.zero {
   color: #00d2ff;
   text-shadow: 0 0 10px rgba(0, 210, 255, 0.3);

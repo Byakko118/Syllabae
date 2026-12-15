@@ -18,8 +18,14 @@
     return Math.max(score, 1);
   }
 
+  const SECTION_RE = /^\s*\[(Zwrotka|Refren|Bridge|Pre-chorus|Outro|Intro).*\]\s*$/i;
+
+  function isSectionLine(line) {
+    return SECTION_RE.test(line || "");
+  }
+
   function countSyllablesInLine(line) {
-    if (!line || line.trim() === "") return 0;
+    if (!line || line.trim() === "" || isSectionLine(line)) return 0;
     return line
       .trim()
       .split(/\s+/)
@@ -71,7 +77,7 @@
     };
   }
 
-  function analyzeScheme(lines) {
+  function analyzeSegment(lines) {
     const keys = lines.map(lineKeys);
     const letters = assignLetters(keys.map((k) => k.deep));
     return keys.map((k, i) => {
@@ -85,8 +91,27 @@
           }
         }
       }
-      return { letter: letters[i], gram, rhymed };
+      return { letter: letters[i], gram, rhymed, section: false };
     });
+  }
+
+  function analyzeScheme(lines) {
+    const out = [];
+    let segment = [];
+    const flush = () => {
+      out.push(...analyzeSegment(segment));
+      segment = [];
+    };
+    for (const line of lines) {
+      if (isSectionLine(line)) {
+        flush();
+        out.push({ letter: null, gram: false, rhymed: false, section: true });
+      } else {
+        segment.push(line);
+      }
+    }
+    flush();
+    return out;
   }
 
   function computeSchemeLetters(lines) {
@@ -173,6 +198,7 @@
   }
 
   const api = {
+    isSectionLine,
     DRAFT_KEY,
     buildDraft,
     parseDraft,

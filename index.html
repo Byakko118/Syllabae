@@ -293,7 +293,8 @@
                 :key="index"
                 class="sylab-line"
                 :class="{
-                  'zero': count === 0,
+                  'zero': count === 0 && !schemeInfo[index].section,
+                  'sylab-section': schemeInfo[index].section,
                   'sylab-mismatch': isMismatch(count, lineTargets[index]),
                   'sylab-match': lineTargets[index] != null && !isMismatch(count, lineTargets[index]),
                   'current': index === cursorLine
@@ -307,7 +308,7 @@
                     'scheme-noble': schemeInfo[index].rhymed && !schemeInfo[index].gram
                   }"
                   :title="schemeInfo[index].gram ? 'rym gramatyczny' : schemeInfo[index].rhymed ? 'rym dokładny' : ''"
-                  >{{ schemeInfo[index].letter }}</span
+                  >{{ schemeInfo[index].section ? '§' : schemeInfo[index].letter }}</span
                 >
               </div>
             </div>
