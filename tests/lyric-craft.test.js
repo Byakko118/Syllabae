@@ -37,3 +37,50 @@ test("filtr bez liczby sylab zwraca grupy bez zmian", () => {
   assert.deepEqual(filterRhymeGroupsBySyllables(groups, null), groups);
   assert.deepEqual(filterRhymeGroupsBySyllables(null, 2), {});
 });
+
+const { lastWord, computeSchemeLetters, assignLetters } = require("../lyric-core.js");
+
+test("lastWord pomija interpunkcję i puste linie", () => {
+  assert.equal(lastWord("Kocham to miasto,"), "miasto");
+  assert.equal(lastWord("  świat!!! "), "świat");
+  assert.equal(lastWord("..."), null);
+  assert.equal(lastWord(""), null);
+});
+
+test("litery schematu: AABB dla rymów dokładnych", () => {
+  const lines = [
+    "Kocham to miasto",
+    "jem pyszne ciasto",
+    "w oknie widzę kwiat",
+    "bo to mój świat",
+  ];
+  assert.deepEqual(computeSchemeLetters(lines), ["A", "A", "B", "B"]);
+});
+
+test("litery schematu: ABAB i różne litery dla braku rymu", () => {
+  const lines = ["miasto", "kwiat", "ciasto", "świat", "dom"];
+  assert.deepEqual(computeSchemeLetters(lines), ["A", "B", "A", "B", "C"]);
+});
+
+test("litery schematu: puste linie dostają null i nie zajmują liter", () => {
+  const lines = ["miasto", "", "   ", "ciasto", "kwiat"];
+  assert.deepEqual(computeSchemeLetters(lines), ["A", null, null, "A", "B"]);
+});
+
+test("litery schematu używają tylko rymu dokładnego (deep), nie luźnego", () => {
+  const { getRhymeProfile } = require("../rhyme-core.js");
+  assert.equal(getRhymeProfile("dom").loose, "o_C");
+  assert.equal(getRhymeProfile("kot").loose, getRhymeProfile("dom").loose);
+  assert.deepEqual(computeSchemeLetters(["dom", "kot", "dom"]), ["A", "B", "A"]);
+});
+
+test("assignLetters: po Z litery przechodzą w A2, B2...", () => {
+  const keys = Array.from({ length: 30 }, (_, i) => "k" + i);
+  const letters = assignLetters(keys);
+  assert.equal(letters[0], "A");
+  assert.equal(letters[25], "Z");
+  assert.equal(letters[26], "A2");
+  assert.equal(letters[29], "D2");
+  assert.equal(new Set(letters).size, 30);
+  assert.deepEqual(assignLetters([null, "x", null, "x"]), [null, "A", null, "A"]);
+});

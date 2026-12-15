@@ -251,7 +251,8 @@
                 class="sylab-line"
                 :class="{ 'zero': count === 0 }"
               >
-                {{ count }}
+                <span class="sy-count">{{ count }}</span>
+                <span class="sy-letter">{{ schemeLetters[index] }}</span>
               </div>
             </div>
             <textarea

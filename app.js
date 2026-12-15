@@ -225,10 +225,10 @@ createApp({
 
     const showLanding = ref(true);
     const text = ref("");
-    const syllableCounts = ref([]);
+    const lines = computed(() => text.value.split("\n"));
+    const syllableCounts = computed(() => lines.value.map(countSyllablesInLine));
+    const schemeLetters = computed(() => computeSchemeLetters(lines.value));
     function enterApp() { playIntroSound(); showLanding.value=false; }
-    function updateCounts() { syllableCounts.value = text.value.split("\n").map(countSyllablesInLine); }
-    watch(text, updateCounts);
     
     function syncScroll() {
       const ta = document.getElementById("text-editor");
@@ -241,7 +241,7 @@ createApp({
     onUnmounted(() => { if(timerID) cancelAnimationFrame(timerID); dictWorker?.terminate(); });
 
     return {
-      showLanding, enterApp, text, syllableCounts, playTone,
+      showLanding, enterApp, text, syllableCounts, schemeLetters, playTone,
       showMetronomePanel, toggleMetronomePanel, bpm, metrum, metroSoundType, isPlaying, togglePlay, currentBeat,
       showRhymePanel, toggleRhymePanel, rhymeInput, rhymeTab, currentRhymeList, findRhymes, insertRhyme, hasSearched, updateSelection, dictionaryCount, hasAnyResults,
       rhymeSyllables, sameSyllablesOnly, filteredOut

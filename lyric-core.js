@@ -1,4 +1,7 @@
 (function (root) {
+  const rhymeCore =
+    typeof module !== "undefined" && module.exports ? require("./rhyme-core.js") : root;
+
   function countSyllablesInWord(rawWord) {
     const word = String(rawWord).toLowerCase().replace(/[^a-zqcąęćłńóśźż]/g, "");
     if (!word) return 0;
@@ -34,7 +37,43 @@
     return out;
   }
 
+  function lastWord(line) {
+    if (!line) return null;
+    const tokens = line.trim().split(/\s+/);
+    for (let i = tokens.length - 1; i >= 0; i--) {
+      const cleaned = tokens[i].toLowerCase().replace(/[^a-zqcąęćłńóśźż]/g, "");
+      if (cleaned) return cleaned;
+    }
+    return null;
+  }
+
+  function letterName(n) {
+    const base = String.fromCharCode(65 + (n % 26));
+    return n < 26 ? base : base + (Math.floor(n / 26) + 1);
+  }
+
+  function assignLetters(keys) {
+    const seen = new Map();
+    return keys.map((key) => {
+      if (key === null || key === undefined) return null;
+      if (!seen.has(key)) seen.set(key, letterName(seen.size));
+      return seen.get(key);
+    });
+  }
+
+  function deepKey(line) {
+    const w = lastWord(line);
+    return w ? rhymeCore.getRhymeProfile(w).deep : null;
+  }
+
+  function computeSchemeLetters(lines) {
+    return assignLetters(lines.map(deepKey));
+  }
+
   const api = {
+    lastWord,
+    assignLetters,
+    computeSchemeLetters,
     countSyllablesInWord,
     countSyllablesInLine,
     filterRhymeGroupsBySyllables,

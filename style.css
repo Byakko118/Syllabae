@@ -586,7 +586,8 @@ select {
 }
 
 .sylab-container {
-  width: 60px;
+  width: 112px;
+  flex-shrink: 0;
   background-color: hsl(0, 0%, 14%);
   border-right: 1px solid hsl(0, 0%, 20%);
   padding: 15px 10px;
@@ -600,9 +601,21 @@ select {
 }
 
 .sylab-line {
-  text-align: right;
+  display: grid;
+  grid-template-columns: 1fr 2.4ch;
+  column-gap: 8px;
+  align-items: baseline;
   height: 1.8rem;
   font-weight: bold;
+  white-space: nowrap;
+}
+.sy-count {
+  text-align: right;
+}
+.sy-letter {
+  text-align: left;
+  font-weight: normal;
+  color: rgba(0, 210, 255, 0.6);
 }
 .sylab-line.zero {
   color: #00d2ff;
