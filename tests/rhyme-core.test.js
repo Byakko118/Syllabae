@@ -91,6 +91,13 @@ test("suffix families: czas przeszły, przypadki, -ość, -ować", () => {
   assert.equal(suffixFamily("dom"), null);
 });
 
+test("przyp: rzeczowniki na -om (atom, ogrom) nie są rodziną gramatyczną", () => {
+  assert.equal(suffixFamily("atom"), null);
+  assert.equal(suffixFamily("ogrom"), null);
+  assert.notEqual(suffixFamily("atom"), suffixFamily("ogrom") || "x");
+  assert.equal(suffixFamily("ludziom"), "przyp");
+});
+
 test("gramatyczne rymy mają wspólny klucz deep i rodzinę", () => {
   const a = "robiłem", b = "mówiłem";
   assert.equal(getRhymeProfile(a).deep, getRhymeProfile(b).deep);

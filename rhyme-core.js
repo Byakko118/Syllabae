@@ -190,7 +190,10 @@
     if (/(ość|ości|ością|ościach|ościami|ościom)$/.test(w)) return "osc";
     if (/(łem|łam|łeś|łaś|liśmy|łyśmy)$/.test(w)) return "praet";
     if (/(ować|ujesz|uje|ujemy)$/.test(w)) return "owac";
-    if (/[aąeęioóuy].+(ach|ami|om)$/.test(w)) return "przyp";
+    // -ach/-ami są jednoznacznie przypadkowe; -om tylko po miękkiej spółgłosce (-iom, -jom),
+    // żeby nie łapać rzeczowników typu atom, ogrom.
+    if (/[aąeęioóuy].+(ach|ami)$/.test(w)) return "przyp";
+    if (/[aąeęioóuy].*(i|j)om$/.test(w)) return "przyp";
     return null;
   }
 

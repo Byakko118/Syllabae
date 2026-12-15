@@ -410,6 +410,17 @@ createApp({
       saveTimer = setTimeout(saveDraft, 400);
     }, { deep: true });
 
+    function flushDraft() {
+      if (saveTimer === null) return;
+      clearTimeout(saveTimer);
+      saveTimer = null;
+      saveDraft();
+    }
+    window.addEventListener("beforeunload", flushDraft);
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) flushDraft();
+    });
+
     const savedLabel = computed(() => {
       if (!savedAt.value) return "";
       const d = new Date(savedAt.value);
