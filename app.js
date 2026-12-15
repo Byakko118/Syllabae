@@ -1,28 +1,5 @@
 const { createApp, ref, watch, onMounted, onUnmounted, computed } = Vue;
 
-function countSyllablesInWord(rawWord) {
-  const word = rawWord.toLowerCase().replace(/[^a-zqcąęćłńóśźż]/g, "");
-  if (!word) return 0;
-  const vowelsRegex = /[aąeęioóuy]/g;
-  const vowels = word.match(vowelsRegex);
-  if (!vowels) return 0;
-  let score = vowels.length;
-  const iMatches = word.match(/i[aąeęioóuy]/g);
-  if (iMatches) score -= iMatches.length;
-  const auEuMatches = word.match(/[ae]u/g);
-  if (auEuMatches) {
-    score -= auEuMatches.length;
-    if (word.startsWith("nau") || word.startsWith("zau")) score += 1;
-  }
-  return Math.max(score, 1);
-}
-
-function countSyllablesInLine(line) {
-  if (!line || line.trim() === "") return 0;
-  const words = line.trim().split(/\s+/);
-  return words.reduce((total, word) => total + countSyllablesInWord(word), 0);
-}
-
 createApp({
   setup() {
     const audioContext = ref(null);
@@ -77,6 +54,8 @@ createApp({
     const hasSearched = ref(false);
     
     const rhymeTab = ref("deep"); // 'deep' lub 'loose'
+    const searchedWord = ref("");
+    const sameSyllablesOnly = ref(true);
 
     let dictWorker = null;
 
@@ -97,15 +76,9 @@ createApp({
           dictionaryCount.value = count;
         } else if (type === "RESULTS") {
           rhymeResultsRaw.value = results || { deep: {}, loose: {} };
-          
-          const hasDeep = Object.keys(rhymeResultsRaw.value.deep).length > 0;
-          const hasLoose = Object.keys(rhymeResultsRaw.value.loose).length > 0;
-          
-          if (!hasDeep && hasLoose) {
-             rhymeTab.value = 'loose';
-          } else {
-             rhymeTab.value = 'deep';
-          }
+          const hasDeep = Object.keys(filteredResults.value.deep).length > 0;
+          const hasLoose = Object.keys(filteredResults.value.loose).length > 0;
+          rhymeTab.value = !hasDeep && hasLoose ? "loose" : "deep";
         }
       };
       dictWorker.postMessage({ type: "LOAD", payload: { url: "static/slownik.txt" } });
@@ -119,15 +92,43 @@ createApp({
     function findRhymes() {
       hasSearched.value = true;
       if (!rhymeInput.value) return;
-      if (dictWorker) dictWorker.postMessage({ type: "FIND", payload: { word: rhymeInput.value } });
+      searchedWord.value = rhymeInput.value;
+      requestRhymes(rhymeInput.value);
     }
 
-    const currentRhymeList = computed(() => {
-      return rhymeResultsRaw.value[rhymeTab.value] || {};
+    function requestRhymes(word) {
+      if (!dictWorker) return;
+      const syllables = sameSyllablesOnly.value ? countSyllablesInWord(word) : 0;
+      dictWorker.postMessage({ type: "FIND", payload: { word, syllables } });
+    }
+
+    watch(sameSyllablesOnly, () => {
+      if (searchedWord.value) requestRhymes(searchedWord.value);
     });
+
+    const rhymeSyllables = computed(() =>
+      countSyllablesInWord(searchedWord.value || rhymeInput.value)
+    );
+
+    const filteredResults = computed(() => {
+      const raw = rhymeResultsRaw.value || { deep: {}, loose: {} };
+      const n = sameSyllablesOnly.value ? rhymeSyllables.value : 0;
+      return {
+        deep: filterRhymeGroupsBySyllables(raw.deep, n),
+        loose: filterRhymeGroupsBySyllables(raw.loose, n),
+      };
+    });
+
+    const currentRhymeList = computed(() => filteredResults.value[rhymeTab.value] || {});
 
     const hasAnyResults = computed(() => {
       return Object.keys(currentRhymeList.value).length > 0;
+    });
+
+    const filteredOut = computed(() => {
+      if (!sameSyllablesOnly.value || hasAnyResults.value) return false;
+      const raw = rhymeResultsRaw.value[rhymeTab.value] || {};
+      return Object.keys(raw).length > 0;
     });
 
     function updateSelection(e) {
@@ -242,7 +243,8 @@ createApp({
     return {
       showLanding, enterApp, text, syllableCounts, playTone,
       showMetronomePanel, toggleMetronomePanel, bpm, metrum, metroSoundType, isPlaying, togglePlay, currentBeat,
-      showRhymePanel, toggleRhymePanel, rhymeInput, rhymeTab, currentRhymeList, findRhymes, insertRhyme, hasSearched, updateSelection, dictionaryCount, hasAnyResults
+      showRhymePanel, toggleRhymePanel, rhymeInput, rhymeTab, currentRhymeList, findRhymes, insertRhyme, hasSearched, updateSelection, dictionaryCount, hasAnyResults,
+      rhymeSyllables, sameSyllablesOnly, filteredOut
     };
   }
 }).mount("#app");

@@ -99,6 +99,14 @@
                       </button>
                     </div>
 
+                    <div v-if="rhymeSyllables" class="rhyme-syl-row">
+                      <span class="syl-caption">sylaby: {{ rhymeSyllables }}</span>
+                      <label class="syl-toggle" title="Pokaż tylko rymy o tej samej liczbie sylab">
+                        <input type="checkbox" v-model="sameSyllablesOnly" />
+                        <span>tylko {{ rhymeSyllables }}-sylabowe</span>
+                      </label>
+                    </div>
+
                     <div class="rhyme-results-container">
                       <div v-if="hasAnyResults" class="rhyme-groups">
                         <div
@@ -124,7 +132,11 @@
                         v-else-if="rhymeInput && hasSearched"
                         class="no-results"
                       >
-                        <span v-if="rhymeTab === 'deep'">
+                        <span v-if="filteredOut">
+                          <span class="emoji">🔎</span> Brak rymów o
+                          {{ rhymeSyllables }} sylabach.<br />Wyłącz filtr sylab.
+                        </span>
+                        <span v-else-if="rhymeTab === 'deep'">
                           <span class="emoji">🤔</span> Brak idealnych rymów.<br />Sprawdź
                           zakładkę "Luźne"!
                         </span>
@@ -256,6 +268,8 @@
         </main>
       </transition>
     </div>
+    <script src="rhyme-core.js"></script>
+    <script src="lyric-core.js"></script>
     <script src="app.js"></script>
   </body>
 </html>

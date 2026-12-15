@@ -346,6 +346,36 @@ body {
   background: #444;
 }
 
+.rhyme-syl-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: -5px;
+  font-size: 0.75rem;
+  color: #888;
+}
+
+.syl-caption {
+  font-family: "Consolas", monospace;
+  color: #00d2ff;
+  letter-spacing: 0.5px;
+}
+
+.syl-toggle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  user-select: none;
+}
+
+.syl-toggle input {
+  accent-color: #00d2ff;
+  cursor: pointer;
+  margin: 0;
+}
+
 .rhyme-results-container {
   max-height: 250px;
   overflow-y: auto;
