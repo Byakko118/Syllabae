@@ -279,6 +279,12 @@
               <b>{{ currentCount }}</b> sylab<template v-if="currentTarget != null">
                 · cel <b :class="{ warn: isMismatch(currentCount, currentTarget) }">{{ currentTarget }}</b></template>
             </div>
+            <div class="craft-group craft-end">
+              <span v-if="savedLabel" class="saved-label">{{ savedLabel }}</span>
+              <button class="chip-btn" @mousedown.prevent @click="copyLyrics" title="Kopiuj sam tekst (bez liczników)">
+                <i class="fa-regular fa-copy"></i> Kopiuj tekst
+              </button>
+            </div>
           </div>
           <div class="editor-wrapper">
             <div class="sylab-container">
@@ -319,6 +325,9 @@
             ></textarea>
           </div>
         </main>
+      </transition>
+      <transition name="fade">
+        <div v-if="toast" class="toast" role="status">{{ toast }}</div>
       </transition>
     </div>
     <script src="rhyme-core.js"></script>

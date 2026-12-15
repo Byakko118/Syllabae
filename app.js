@@ -281,11 +281,95 @@ createApp({
     }
     watch(showLanding, v => { if(!v) setTimeout(() => document.getElementById("text-editor")?.addEventListener("scroll", syncScroll), 100); });
 
+    const savedAt = ref(null);
+    const toast = ref("");
+    let saveTimer = null;
+    let toastTimer = null;
+
+    function saveDraft() {
+      try {
+        const draft = buildDraft({
+          text: text.value,
+          lineTargets: lineTargets.value,
+          bpm: bpm.value,
+          metrum: metrum.value,
+          metroSoundType: metroSoundType.value,
+        });
+        localStorage.setItem(DRAFT_KEY, JSON.stringify(draft));
+        savedAt.value = draft.savedAt;
+      } catch (err) {
+        console.warn("Nie udało się zapisać szkicu", err);
+      }
+    }
+
+    function restoreDraft() {
+      let draft = null;
+      try {
+        draft = parseDraft(localStorage.getItem(DRAFT_KEY));
+      } catch (err) {
+        return;
+      }
+      if (!draft) return;
+      restoring = true;
+      text.value = draft.text;
+      restoring = false;
+      lineTargets.value = draft.lineTargets;
+      bpm.value = draft.bpm;
+      metrum.value = draft.metrum;
+      metroSoundType.value = draft.metroSoundType;
+      savedAt.value = draft.savedAt;
+    }
+
+    restoreDraft();
+    watch([text, lineTargets, bpm, metrum, metroSoundType], () => {
+      clearTimeout(saveTimer);
+      saveTimer = setTimeout(saveDraft, 400);
+    }, { deep: true });
+
+    const savedLabel = computed(() => {
+      if (!savedAt.value) return "";
+      const d = new Date(savedAt.value);
+      return "zapisano " + d.toLocaleTimeString("pl-PL", { hour: "2-digit", minute: "2-digit" });
+    });
+
+    function showToast(msg) {
+      toast.value = msg;
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => { toast.value = ""; }, 2000);
+    }
+
+    function legacyCopy(value) {
+      const ta = document.createElement("textarea");
+      ta.value = value;
+      ta.setAttribute("readonly", "");
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      let ok = false;
+      try { ok = document.execCommand("copy"); } catch (err) {}
+      document.body.removeChild(ta);
+      return ok;
+    }
+
+    async function copyLyrics() {
+      const value = text.value;
+      let ok = false;
+      try {
+        await navigator.clipboard.writeText(value);
+        ok = true;
+      } catch (err) {
+        ok = legacyCopy(value);
+      }
+      showToast(ok ? "Skopiowano tekst do schowka" : "Nie udało się skopiować tekstu");
+    }
+
     onMounted(() => { loadSounds(); initWorker(); });
-    onUnmounted(() => { if(timerID) cancelAnimationFrame(timerID); dictWorker?.terminate(); });
+    onUnmounted(() => { clearTimeout(saveTimer); if(timerID) cancelAnimationFrame(timerID); dictWorker?.terminate(); });
 
     return {
       showLanding, enterApp, text, syllableCounts, schemeInfo, playTone,
+      savedLabel, toast, copyLyrics,
       lineTargets, cursorLine, updateCursor, currentCount, currentTarget, prevTarget, pinTarget, matchPreviousTarget, clearTarget, isMismatch,
       showMetronomePanel, toggleMetronomePanel, bpm, metrum, metroSoundType, isPlaying, togglePlay, currentBeat,
       showRhymePanel, toggleRhymePanel, rhymeInput, rhymeTab, currentRhymeList, findRhymes, insertRhyme, hasSearched, updateSelection, dictionaryCount, hasAnyResults,

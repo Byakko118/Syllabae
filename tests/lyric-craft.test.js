@@ -156,3 +156,56 @@ test("previousLineTarget: bierze cel poprzedniej niepustej linii, inaczej jej li
   assert.equal(previousLineTarget(counts, targets, 0), null);
   assert.equal(previousLineTarget([0, 0, 5], [null, null, null], 2), null);
 });
+
+const { DRAFT_KEY, buildDraft, parseDraft } = require("../lyric-core.js");
+
+test("klucz szkicu i serializacja", () => {
+  assert.equal(DRAFT_KEY, "syllabae.draft.v1");
+  const d = buildDraft(
+    { text: "a\nb", lineTargets: [11, null], bpm: 100, metrum: 3, metroSoundType: "rock" },
+    1700000000000
+  );
+  assert.deepEqual(JSON.parse(JSON.stringify(d)), {
+    text: "a\nb",
+    lineTargets: [11, null],
+    alternates: [],
+    bpm: 100,
+    metrum: 3,
+    metroSoundType: "rock",
+    savedAt: 1700000000000,
+  });
+});
+
+test("parseDraft: poprawny JSON round-trip", () => {
+  const raw = JSON.stringify(
+    buildDraft({ text: "x\ny", lineTargets: [8, null], bpm: 120, metrum: 4, metroSoundType: "hiphop" }, 5)
+  );
+  const d = parseDraft(raw);
+  assert.equal(d.text, "x\ny");
+  assert.deepEqual(d.lineTargets, [8, null]);
+  assert.equal(d.bpm, 120);
+  assert.equal(d.metroSoundType, "hiphop");
+  assert.equal(d.savedAt, 5);
+});
+
+test("parseDraft: uszkodzone dane to null lub bezpieczne wartości domyślne", () => {
+  assert.equal(parseDraft(null), null);
+  assert.equal(parseDraft("{not json"), null);
+  assert.equal(parseDraft("[]"), null);
+  assert.equal(parseDraft('{"text": 5}'), null);
+  const d = parseDraft(
+    JSON.stringify({ text: "a\nb\nc", lineTargets: [11, "x", -3], bpm: 9999, metrum: 0, metroSoundType: "zzz" })
+  );
+  assert.deepEqual(d.lineTargets, [11, null, null]);
+  assert.equal(d.bpm, 500);
+  assert.equal(d.metrum, 1);
+  assert.equal(d.metroSoundType, "classic");
+});
+
+test("parseDraft: cele i alternatywy dopasowane do liczby linii", () => {
+  const d = parseDraft(
+    JSON.stringify({ text: "a\nb", lineTargets: [1, 2, 3, 4], alternates: ["z"] })
+  );
+  assert.deepEqual(d.lineTargets, [1, 2]);
+  assert.deepEqual(d.alternates, ["z", null]);
+});

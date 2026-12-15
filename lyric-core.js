@@ -121,7 +121,61 @@
     return null;
   }
 
+  const DRAFT_KEY = "syllabae.draft.v1";
+  const SOUND_TYPES = ["classic", "rock", "hiphop"];
+
+  function buildDraft(state, now) {
+    return {
+      text: state.text,
+      lineTargets: state.lineTargets,
+      alternates: state.alternates || [],
+      bpm: state.bpm,
+      metrum: state.metrum,
+      metroSoundType: state.metroSoundType,
+      savedAt: now === undefined ? Date.now() : now,
+    };
+  }
+
+  function clampInt(v, min, max, fallback) {
+    const n = Number(v);
+    if (!Number.isFinite(n)) return fallback;
+    return Math.min(max, Math.max(min, Math.round(n)));
+  }
+
+  function parseDraft(raw) {
+    if (!raw) return null;
+    let data;
+    try {
+      data = JSON.parse(raw);
+    } catch (e) {
+      return null;
+    }
+    if (!data || typeof data !== "object" || Array.isArray(data) || typeof data.text !== "string") {
+      return null;
+    }
+    const lineCount = data.text.split("\n").length;
+    const targets = Array.isArray(data.lineTargets) ? data.lineTargets : [];
+    const alternates = Array.isArray(data.alternates) ? data.alternates : [];
+    return {
+      text: data.text,
+      lineTargets: Array.from({ length: lineCount }, (_, i) => {
+        const t = targets[i];
+        return Number.isInteger(t) && t >= 0 ? t : null;
+      }),
+      alternates: Array.from({ length: lineCount }, (_, i) =>
+        typeof alternates[i] === "string" && alternates[i] !== "" ? alternates[i] : null
+      ),
+      bpm: clampInt(data.bpm, 10, 500, 90),
+      metrum: clampInt(data.metrum, 1, 12, 4),
+      metroSoundType: SOUND_TYPES.includes(data.metroSoundType) ? data.metroSoundType : "classic",
+      savedAt: Number.isFinite(data.savedAt) ? data.savedAt : null,
+    };
+  }
+
   const api = {
+    DRAFT_KEY,
+    buildDraft,
+    parseDraft,
     isMismatch,
     remapByLine,
     previousLineTarget,

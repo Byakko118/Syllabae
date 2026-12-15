@@ -636,8 +636,33 @@ select {
   cursor: default;
 }
 
-.craft-status {
+.craft-end {
   margin-left: auto;
+  gap: 12px;
+}
+.saved-label {
+  font-family: "Consolas", monospace;
+  font-size: 0.72rem;
+  color: #6f6f6f;
+}
+
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: 36px;
+  transform: translateX(-50%);
+  padding: 10px 20px;
+  background: rgba(26, 26, 26, 0.92);
+  border: 1px solid rgba(0, 210, 255, 0.45);
+  border-radius: 999px;
+  color: #e8f9ff;
+  font-size: 0.9rem;
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.6), 0 0 14px rgba(0, 210, 255, 0.2);
+  backdrop-filter: blur(8px);
+  z-index: 300;
+}
+
+.craft-status {
   font-family: "Consolas", monospace;
   font-size: 0.8rem;
   color: #888;
