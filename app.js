@@ -81,7 +81,16 @@ createApp({
     let dictWorker = null;
 
     function initWorker() {
-      dictWorker = new Worker("dict-worker.js");
+      // Workers + fetch nie działają przy otwarciu pliku jako file:// — potrzebny lokalny serwer HTTP
+      try {
+        dictWorker = new Worker("dict-worker.js");
+      } catch (err) {
+        console.error(
+          "Nie udało się uruchomić workera słownika. Otwórz stronę przez lokalny serwer HTTP (np. python -m http.server), a nie przez dwuklik w plik.",
+          err
+        );
+        return;
+      }
       dictWorker.onmessage = (e) => {
         const { type, count, results } = e.data;
         if (type === "READY") {
