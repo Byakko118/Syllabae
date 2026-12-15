@@ -120,6 +120,23 @@
     return { deep, loose };
   }
 
+  function vowelContour(words, n = 3) {
+    const phonetic = toPhonetic(words.join(""));
+    const vowels = [];
+    for (let i = 0; i < phonetic.length; i++) {
+      const char = phonetic[i];
+      if (!VOWELS.includes(char)) continue;
+      if (char === "i" && i + 1 < phonetic.length && VOWELS.includes(phonetic[i + 1])) continue;
+      vowels.push(char);
+    }
+    if (vowels.length === 0) return null;
+    return {
+      vowels: vowels.slice(-n).join(""),
+      count: vowels.length,
+      last: phonetic[phonetic.length - 1],
+    };
+  }
+
   function mapPosToCategory(rawTag) {
     if (!rawTag) return "inne";
     const tag = rawTag.split(":")[0].toLowerCase();
@@ -177,7 +194,7 @@
     return null;
   }
 
-  const api = { toPhonetic, getRhymeProfile, mapPosToCategory, suffixFamily, VOWELS };
+  const api = { toPhonetic, getRhymeProfile, vowelContour, mapPosToCategory, suffixFamily, VOWELS };
   if (typeof self !== "undefined") Object.assign(self, api);
   if (typeof module !== "undefined" && module.exports) module.exports = api;
 })(typeof self !== "undefined" ? self : this);

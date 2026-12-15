@@ -259,3 +259,35 @@ test("applyDensity: bez znaczników obejmuje cały dokument, null czyści", () =
   assert.deepEqual(applyDensity(lines, [], 0, 8), [8, 8, null]);
   assert.deepEqual(applyDensity(lines, [8, 8, null], 1, null), [null, null, null]);
 });
+
+test("rym składany: końcówka wielowyrazowa pasuje do wielosylabowego słowa", () => {
+  const out = analyzeScheme(["nie wiem po co mi", "lecą w górze sokoli"]);
+  assert.equal(out[0].multi, true);
+  assert.equal(out[1].multi, true);
+  assert.notEqual(out[0].letter, out[1].letter);
+  assert.deepEqual(out[0].multiWith, [1]);
+  assert.deepEqual(out[1].multiWith, [0]);
+});
+
+test("rym składany: nie oznacza zwykłych rymów ani przypadkowych linii", () => {
+  const plain = analyzeScheme(["idę przez miasto", "jem pyszne ciasto"]);
+  assert.equal(plain.every((o) => !o.multi), true);
+  const unrelated = analyzeScheme(["kocham to miasto", "w oknie widzę kwiat", "dom"]);
+  assert.equal(unrelated.every((o) => !o.multi), true);
+});
+
+test("rym składany: dwa wielosylabowe słowa o innych kluczach nie są oznaczane", () => {
+  const out = analyzeScheme(["wszyscy wołali", "chodzili ciemnością"]);
+  assert.equal(out.every((o) => !o.multi), true);
+});
+
+test("rym składany: nie łączy linii z różnych sekcji", () => {
+  const out = analyzeScheme(["nie wiem po co mi", "[Refren]", "lecą w górze sokoli"]);
+  assert.equal(out.every((o) => !o.multi), true);
+});
+
+test("rym składany: indeksy partnerów uwzględniają przesunięcie po sekcji", () => {
+  const out = analyzeScheme(["[Zwrotka]", "nie wiem po co mi", "lecą w górze sokoli"]);
+  assert.deepEqual(out[1].multiWith, [2]);
+  assert.deepEqual(out[2].multiWith, [1]);
+});

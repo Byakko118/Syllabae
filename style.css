@@ -580,7 +580,7 @@ select {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px 22px;
+  gap: 8px 16px;
   margin-bottom: 12px;
   padding: 8px 12px;
   background: rgba(255, 255, 255, 0.03);
@@ -669,7 +669,7 @@ select {
 
 .alt-popover {
   position: absolute;
-  left: 148px;
+  left: 156px;
   right: 18px;
   bottom: 14px;
   display: flex;
@@ -704,6 +704,11 @@ select {
   margin-left: auto;
   gap: 12px;
 }
+.header-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
 .saved-label {
   font-family: "Consolas", monospace;
   font-size: 0.72rem;
@@ -727,6 +732,7 @@ select {
 }
 
 .craft-status {
+  margin-left: auto;
   font-family: "Consolas", monospace;
   font-size: 0.8rem;
   color: #888;
@@ -749,7 +755,7 @@ select {
 }
 
 .sylab-container {
-  width: 132px;
+  width: 140px;
   flex-shrink: 0;
   background-color: hsl(0, 0%, 14%);
   border-right: 1px solid hsl(0, 0%, 20%);
@@ -765,7 +771,7 @@ select {
 
 .sylab-line {
   display: grid;
-  grid-template-columns: 3ch 1fr 3ch;
+  grid-template-columns: 3ch 1fr 4ch;
   column-gap: 8px;
   align-items: start;
   height: 1.8rem;
@@ -798,14 +804,24 @@ select {
 .sy-letter.scheme-gram {
   color: #7d8790;
 }
-.sy-letter.scheme-gram::after {
-  content: "gr";
-  margin-left: 1px;
+.sy-letter .sy-gr,
+.sy-letter .sy-multi {
+  font-style: normal;
   font-size: 0.68em;
   line-height: 0;
   position: relative;
   top: -0.5em;
+  margin-left: 1px;
+}
+.sy-letter .sy-gr {
   color: #86909a;
+}
+.sy-letter .sy-multi {
+  top: 0;
+  margin-left: 3px;
+  font-size: 1.1em;
+  font-weight: bold;
+  color: #b58cff;
 }
 .sylab-line.current {
   background: linear-gradient(90deg, transparent, rgba(0, 210, 255, 0.07));

@@ -67,17 +67,35 @@
     });
   }
 
+  function lastWords(line, n) {
+    if (!line) return [];
+    const words = line
+      .trim()
+      .split(/\s+/)
+      .map((t) => t.toLowerCase().replace(/[^a-zqcąęćłńóśźż]/g, ""))
+      .filter(Boolean);
+    return words.slice(-n);
+  }
+
   function lineKeys(line) {
     const w = lastWord(line);
-    if (!w) return { word: null, deep: null, family: null };
+    if (!w) return { word: null, deep: null, family: null, contour: null, monoLast: false };
+    let contour = null;
+    for (let n = 1; n <= 3 && !contour; n++) {
+      const c = rhymeCore.vowelContour(lastWords(line, n));
+      if (c && c.count >= 3) contour = c;
+    }
+    const lastContour = rhymeCore.vowelContour([w]);
     return {
       word: w,
       deep: rhymeCore.getRhymeProfile(w).deep,
       family: rhymeCore.suffixFamily(w),
+      contour: contour ? contour.vowels + "|" + contour.last : null,
+      monoLast: !!lastContour && lastContour.count === 1,
     };
   }
 
-  function analyzeSegment(lines) {
+  function analyzeSegment(lines, offset) {
     const keys = lines.map(lineKeys);
     const letters = assignLetters(keys.map((k) => k.deep));
     return keys.map((k, i) => {
@@ -91,7 +109,21 @@
           }
         }
       }
-      return { letter: letters[i], gram, rhymed, section: false };
+      const multiWith = [];
+      if (k.contour) {
+        keys.forEach((o, j) => {
+          if (j === i || o.contour !== k.contour || o.deep === k.deep) return;
+          if (k.monoLast || o.monoLast) multiWith.push(j + offset);
+        });
+      }
+      return {
+        letter: letters[i],
+        gram,
+        rhymed,
+        section: false,
+        multi: multiWith.length > 0,
+        multiWith,
+      };
     });
   }
 
@@ -99,13 +131,13 @@
     const out = [];
     let segment = [];
     const flush = () => {
-      out.push(...analyzeSegment(segment));
+      out.push(...analyzeSegment(segment, out.length));
       segment = [];
     };
     for (const line of lines) {
       if (isSectionLine(line)) {
         flush();
-        out.push({ letter: null, gram: false, rhymed: false, section: true });
+        out.push({ letter: null, gram: false, rhymed: false, section: true, multi: false, multiWith: [] });
       } else {
         segment.push(line);
       }

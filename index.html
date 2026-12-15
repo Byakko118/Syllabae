@@ -53,9 +53,19 @@
           <div class="editor-header">
             <div class="header-left">
               <h2>Syllabae <span class="version">v1.5</span></h2>
+              <span v-if="savedLabel" class="saved-label">{{ savedLabel }}</span>
             </div>
 
             <div class="header-controls">
+              <button
+                @click="copyLyrics"
+                class="icon-btn"
+                title="Kopiuj tekst (bez liczników)"
+                aria-label="Kopiuj tekst"
+              >
+                <i class="fa-regular fa-copy"></i>
+              </button>
+
               <div class="panel-wrapper">
                 <button
                   @click="toggleRhymePanel"
@@ -260,9 +270,9 @@
                 :disabled="prevTarget == null"
                 @mousedown.prevent
                 @click="matchPreviousTarget"
-                title="Cel taki jak w poprzedniej linii"
+                title="Cel taki jak w poprzedniej linii (Jak wyżej)"
               >
-                <i class="fa-solid fa-arrow-up"></i> Jak poprzednia
+                <i class="fa-solid fa-arrow-up"></i> Jak wyżej
               </button>
               <button
                 class="chip-btn"
@@ -332,12 +342,6 @@
               <b>{{ currentCount }}</b> sylab<template v-if="currentTarget != null">
                 · cel <b :class="{ warn: isMismatch(currentCount, currentTarget) }">{{ currentTarget }}</b></template>
             </div>
-            <div class="craft-group craft-end">
-              <span v-if="savedLabel" class="saved-label">{{ savedLabel }}</span>
-              <button class="chip-btn" @mousedown.prevent @click="copyLyrics" title="Kopiuj sam tekst (bez liczników)">
-                <i class="fa-regular fa-copy"></i> Kopiuj tekst
-              </button>
-            </div>
           </div>
           <div class="editor-wrapper">
             <div class="sylab-container">
@@ -368,8 +372,10 @@
                     'scheme-gram': schemeInfo[index].gram,
                     'scheme-noble': schemeInfo[index].rhymed && !schemeInfo[index].gram
                   }"
-                  :title="schemeInfo[index].gram ? 'rym gramatyczny' : schemeInfo[index].rhymed ? 'rym dokładny' : ''"
-                  >{{ schemeInfo[index].section ? '§' : schemeInfo[index].letter }}</span
+                  :title="letterTitle(index)"
+                  >{{ schemeInfo[index].section ? '§' : schemeInfo[index].letter
+                  }}<i v-if="schemeInfo[index].gram" class="sy-gr">gr</i
+                  ><i v-if="schemeInfo[index].multi" class="sy-multi">⋯</i></span
                 >
               </div>
             </div>

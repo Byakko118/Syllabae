@@ -96,3 +96,18 @@ test("gramatyczne rymy mają wspólny klucz deep i rodzinę", () => {
   assert.equal(getRhymeProfile(a).deep, getRhymeProfile(b).deep);
   assert.equal(suffixFamily(a), suffixFamily(b));
 });
+
+const { vowelContour } = require("../rhyme-core.js");
+
+test("vowelContour: ostatnie samogłoski ponad granicą słów", () => {
+  const phrase = vowelContour(["po", "co", "mi"]);
+  assert.equal(phrase.vowels, "ooi");
+  assert.equal(phrase.last, "i");
+  const word = vowelContour(["sokoli"]);
+  assert.equal(word.vowels, "ooi");
+  assert.equal(word.last, "i");
+  assert.equal(vowelContour(["miasto"]).vowels, "ao");
+  assert.equal(vowelContour(["kot"]).vowels, "o");
+  assert.equal(vowelContour([]), null);
+  assert.equal(vowelContour(["pstr"]), null);
+});

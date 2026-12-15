@@ -229,6 +229,17 @@ createApp({
     const syllableCounts = computed(() => lines.value.map(countSyllablesInLine));
     const schemeInfo = computed(() => analyzeScheme(lines.value));
 
+    function letterTitle(index) {
+      const info = schemeInfo.value[index];
+      if (!info) return "";
+      const parts = [];
+      if (info.section) return "znacznik sekcji";
+      if (info.gram) parts.push("rym gramatyczny");
+      else if (info.rhymed) parts.push("rym dokładny");
+      if (info.multi) parts.push("rym składany z linią " + info.multiWith.map((j) => j + 1).join(", "));
+      return parts.join(" · ");
+    }
+
     const lineTargets = ref([null]);
     const alternates = ref([null]);
     const cursorLine = ref(0);
@@ -442,7 +453,7 @@ createApp({
 
     return {
       showLanding, enterApp, text, syllableCounts, schemeInfo, playTone,
-      savedLabel, toast, copyLyrics, alternates, currentAlt, currentAltCount, saveAlternate, swapAlternate, clearAlternate, countSyllablesInLine, customDensity, applyDensityPreset, activeDensity,
+      letterTitle, savedLabel, toast, copyLyrics, alternates, currentAlt, currentAltCount, saveAlternate, swapAlternate, clearAlternate, countSyllablesInLine, customDensity, applyDensityPreset, activeDensity,
       lineTargets, cursorLine, updateCursor, currentCount, currentTarget, prevTarget, pinTarget, matchPreviousTarget, clearTarget, isMismatch,
       showMetronomePanel, toggleMetronomePanel, bpm, metrum, metroSoundType, isPlaying, togglePlay, currentBeat,
       showRhymePanel, toggleRhymePanel, rhymeInput, rhymeTab, currentRhymeList, findRhymes, insertRhyme, hasSearched, updateSelection, dictionaryCount, hasAnyResults,
