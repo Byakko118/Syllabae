@@ -228,6 +228,50 @@ createApp({
     const lines = computed(() => text.value.split("\n"));
     const syllableCounts = computed(() => lines.value.map(countSyllablesInLine));
     const schemeInfo = computed(() => analyzeScheme(lines.value));
+
+    const lineTargets = ref([null]);
+    const cursorLine = ref(0);
+    let restoring = false;
+
+    watch(
+      text,
+      (next, prev) => {
+        if (restoring) return;
+        lineTargets.value = remapByLine(lineTargets.value, prev.split("\n"), next.split("\n"));
+      },
+      { flush: "sync" }
+    );
+
+    function updateCursor(e) {
+      const el = (e && e.target) || document.getElementById("text-editor");
+      if (!el || el.selectionStart === undefined) return;
+      cursorLine.value = text.value.slice(0, el.selectionStart).split("\n").length - 1;
+    }
+
+    function setTarget(index, value) {
+      const next = lineTargets.value.slice();
+      next[index] = value;
+      lineTargets.value = next;
+    }
+
+    const currentCount = computed(() => syllableCounts.value[cursorLine.value] || 0);
+    const currentTarget = computed(() => {
+      const t = lineTargets.value[cursorLine.value];
+      return t === undefined ? null : t;
+    });
+    const prevTarget = computed(() =>
+      previousLineTarget(syllableCounts.value, lineTargets.value, cursorLine.value)
+    );
+
+    function pinTarget() {
+      if (currentCount.value > 0) setTarget(cursorLine.value, currentCount.value);
+    }
+    function matchPreviousTarget() {
+      if (prevTarget.value != null) setTarget(cursorLine.value, prevTarget.value);
+    }
+    function clearTarget() {
+      setTarget(cursorLine.value, null);
+    }
     function enterApp() { playIntroSound(); showLanding.value=false; }
     
     function syncScroll() {
@@ -242,6 +286,7 @@ createApp({
 
     return {
       showLanding, enterApp, text, syllableCounts, schemeInfo, playTone,
+      lineTargets, cursorLine, updateCursor, currentCount, currentTarget, prevTarget, pinTarget, matchPreviousTarget, clearTarget, isMismatch,
       showMetronomePanel, toggleMetronomePanel, bpm, metrum, metroSoundType, isPlaying, togglePlay, currentBeat,
       showRhymePanel, toggleRhymePanel, rhymeInput, rhymeTab, currentRhymeList, findRhymes, insertRhyme, hasSearched, updateSelection, dictionaryCount, hasAnyResults,
       rhymeSyllables, sameSyllablesOnly, filteredOut

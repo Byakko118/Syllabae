@@ -576,6 +576,79 @@ select {
   box-shadow: 0 0 10px #ff00cc;
 }
 
+.craft-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 22px;
+  margin-bottom: 12px;
+  padding: 8px 12px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  border-radius: 10px;
+  backdrop-filter: blur(6px);
+}
+
+.craft-group {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.craft-label {
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  color: #8c8c8c;
+  margin-right: 4px;
+}
+
+.chip-btn {
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  color: #c8c8c8;
+  font-family: inherit;
+  font-size: 0.8rem;
+  padding: 5px 11px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  white-space: nowrap;
+}
+.chip-btn i {
+  font-size: 0.7rem;
+  margin-right: 3px;
+  color: #00d2ff;
+}
+.chip-btn:hover:not(:disabled) {
+  background: rgba(0, 210, 255, 0.15);
+  border-color: rgba(0, 210, 255, 0.5);
+  color: #fff;
+}
+.chip-btn.active {
+  background: #00d2ff;
+  border-color: #00d2ff;
+  color: #000;
+}
+.chip-btn:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.craft-status {
+  margin-left: auto;
+  font-family: "Consolas", monospace;
+  font-size: 0.8rem;
+  color: #888;
+}
+.craft-status b {
+  color: #00d2ff;
+}
+.craft-status b.warn {
+  color: #ffb347;
+}
+
 .editor-wrapper {
   display: flex;
   flex: 1;
@@ -633,6 +706,20 @@ select {
   position: relative;
   top: -0.5em;
   color: #86909a;
+}
+.sylab-line.current {
+  background: linear-gradient(90deg, transparent, rgba(0, 210, 255, 0.07));
+  box-shadow: inset -2px 0 0 rgba(0, 210, 255, 0.35);
+}
+.sy-target {
+  font-weight: normal;
+  opacity: 0.75;
+}
+.sylab-line.sylab-match .sy-count {
+  color: #8fd9a8;
+}
+.sylab-line.sylab-mismatch .sy-count {
+  color: #ffb347;
 }
 .sylab-line.zero {
   color: #00d2ff;

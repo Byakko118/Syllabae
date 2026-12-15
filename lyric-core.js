@@ -93,7 +93,38 @@
     return analyzeScheme(lines).map((o) => o.letter);
   }
 
+  function isMismatch(count, target) {
+    return target !== null && target !== undefined && count !== target;
+  }
+
+  function remapByLine(values, oldLines, newLines) {
+    const old = oldLines.map((_, i) => (values && values[i] !== undefined ? values[i] : null));
+    let prefix = 0;
+    const maxPrefix = Math.min(oldLines.length, newLines.length);
+    while (prefix < maxPrefix && oldLines[prefix] === newLines[prefix]) prefix++;
+    let suffix = 0;
+    const maxSuffix = maxPrefix - prefix;
+    while (
+      suffix < maxSuffix &&
+      oldLines[oldLines.length - 1 - suffix] === newLines[newLines.length - 1 - suffix]
+    ) suffix++;
+    const oldMid = old.slice(prefix, old.length - suffix);
+    const newMidLen = newLines.length - prefix - suffix;
+    const newMid = Array.from({ length: newMidLen }, (_, k) => (k < oldMid.length ? oldMid[k] : null));
+    return old.slice(0, prefix).concat(newMid, old.slice(old.length - suffix));
+  }
+
+  function previousLineTarget(counts, targets, index) {
+    for (let i = index - 1; i >= 0; i--) {
+      if (counts[i] > 0) return targets[i] != null ? targets[i] : counts[i];
+    }
+    return null;
+  }
+
   const api = {
+    isMismatch,
+    remapByLine,
+    previousLineTarget,
     lastWord,
     assignLetters,
     analyzeScheme,

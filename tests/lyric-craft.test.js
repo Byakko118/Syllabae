@@ -110,3 +110,49 @@ test("gram: pusta linia i samotna linia nie są gramatyczne", () => {
   assert.equal(out[1].letter, null);
   assert.equal(out[1].gram, false);
 });
+
+const { isMismatch, remapByLine, previousLineTarget } = require("../lyric-core.js");
+
+test("niezgodność celu: brak celu jest cichy", () => {
+  assert.equal(isMismatch(11, null), false);
+  assert.equal(isMismatch(11, undefined), false);
+  assert.equal(isMismatch(0, null), false);
+  assert.equal(isMismatch(11, 11), false);
+  assert.equal(isMismatch(9, 11), true);
+  assert.equal(isMismatch(12, 11), true);
+  assert.equal(isMismatch(0, 11), true);
+});
+
+test("remapByLine: edycja linii zachowuje cele", () => {
+  const before = ["a", "b", "c"];
+  const targets = [8, null, 11];
+  assert.deepEqual(remapByLine(targets, before, ["a", "bb", "c"]), [8, null, 11]);
+});
+
+test("remapByLine: Enter na końcu linii zostawia cel na pierwszej części", () => {
+  assert.deepEqual(remapByLine([8, 11], ["a", "b"], ["a", "b", ""]), [8, 11, null]);
+  assert.deepEqual(remapByLine([8, 11], ["a", "b"], ["a", "", "b"]), [8, null, 11]);
+});
+
+test("remapByLine: Enter na początku linii nie przesuwa celu na pustą linię", () => {
+  assert.deepEqual(remapByLine([8, 11], ["a", "b"], ["", "a", "b"]), [null, 8, 11]);
+});
+
+test("remapByLine: usunięcie linii przesuwa cele w górę", () => {
+  assert.deepEqual(remapByLine([8, 9, 11], ["a", "b", "c"], ["a", "c"]), [8, 11]);
+  assert.deepEqual(remapByLine([8, 9, 11], ["a", "b", "c"], ["a", "b"]), [8, 9]);
+});
+
+test("remapByLine: wyrównuje długość i czyści przy zerowej tablicy", () => {
+  assert.deepEqual(remapByLine([], [""], ["a", "b"]), [null, null]);
+  assert.deepEqual(remapByLine(undefined, [""], [""]), [null]);
+});
+
+test("previousLineTarget: bierze cel poprzedniej niepustej linii, inaczej jej liczbę", () => {
+  const counts = [11, 0, 9, 7];
+  const targets = [10, null, null, null];
+  assert.equal(previousLineTarget(counts, targets, 2), 10);
+  assert.equal(previousLineTarget(counts, targets, 3), 9);
+  assert.equal(previousLineTarget(counts, targets, 0), null);
+  assert.equal(previousLineTarget([0, 0, 5], [null, null, null], 2), null);
+});

@@ -243,15 +243,57 @@
               </button>
             </div>
           </div>
+          <div class="craft-toolbar">
+            <div class="craft-group">
+              <span class="craft-label">Cel sylab</span>
+              <button
+                class="chip-btn"
+                :disabled="currentCount === 0"
+                @mousedown.prevent
+                @click="pinTarget"
+                title="Ustaw liczbę sylab tej linii jako cel"
+              >
+                <i class="fa-solid fa-thumbtack"></i> Przypnij
+              </button>
+              <button
+                class="chip-btn"
+                :disabled="prevTarget == null"
+                @mousedown.prevent
+                @click="matchPreviousTarget"
+                title="Cel taki jak w poprzedniej linii"
+              >
+                <i class="fa-solid fa-arrow-up"></i> Jak poprzednia
+              </button>
+              <button
+                class="chip-btn"
+                :disabled="currentTarget == null"
+                @mousedown.prevent
+                @click="clearTarget"
+                title="Usuń cel tej linii"
+              >
+                <i class="fa-solid fa-xmark"></i> Wyczyść
+              </button>
+            </div>
+            <div class="craft-status">
+              Linia {{ cursorLine + 1 }}:
+              <b>{{ currentCount }}</b> sylab<template v-if="currentTarget != null">
+                · cel <b :class="{ warn: isMismatch(currentCount, currentTarget) }">{{ currentTarget }}</b></template>
+            </div>
+          </div>
           <div class="editor-wrapper">
             <div class="sylab-container">
               <div
                 v-for="(count, index) in syllableCounts"
                 :key="index"
                 class="sylab-line"
-                :class="{ 'zero': count === 0 }"
+                :class="{
+                  'zero': count === 0,
+                  'sylab-mismatch': isMismatch(count, lineTargets[index]),
+                  'sylab-match': lineTargets[index] != null && !isMismatch(count, lineTargets[index]),
+                  'current': index === cursorLine
+                }"
               >
-                <span class="sy-count">{{ count }}</span>
+                <span class="sy-count">{{ count }}<span v-if="lineTargets[index] != null" class="sy-target">/{{ lineTargets[index] }}</span></span>
                 <span
                   class="sy-letter"
                   :class="{
@@ -270,8 +312,10 @@
               wrap="off"
               spellcheck="false"
               placeholder="Zacznij pisać swój tekst piosenki..."
-              @mouseup="updateSelection"
-              @keyup="updateSelection"
+              @mouseup="updateSelection($event); updateCursor($event)"
+              @keyup="updateSelection($event); updateCursor($event)"
+              @input="updateCursor"
+              @focus="updateCursor"
             ></textarea>
           </div>
         </main>
