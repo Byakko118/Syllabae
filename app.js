@@ -1,27 +1,4 @@
-const { createApp, ref, watch, onMounted, onUnmounted, computed } = Vue;
-
-function countSyllablesInWord(rawWord) {
-  const word = rawWord.toLowerCase().replace(/[^a-zqcąęćłńóśźż]/g, "");
-  if (!word) return 0;
-  const vowelsRegex = /[aąeęioóuy]/g;
-  const vowels = word.match(vowelsRegex);
-  if (!vowels) return 0;
-  let score = vowels.length;
-  const iMatches = word.match(/i[aąeęioóuy]/g);
-  if (iMatches) score -= iMatches.length;
-  const auEuMatches = word.match(/[ae]u/g);
-  if (auEuMatches) {
-    score -= auEuMatches.length;
-    if (word.startsWith("nau") || word.startsWith("zau")) score += 1;
-  }
-  return Math.max(score, 1);
-}
-
-function countSyllablesInLine(line) {
-  if (!line || line.trim() === "") return 0;
-  const words = line.trim().split(/\s+/);
-  return words.reduce((total, word) => total + countSyllablesInWord(word), 0);
-}
+const { createApp, ref, watch, onMounted, onUnmounted, computed, nextTick } = Vue;
 
 createApp({
   setup() {
@@ -77,26 +54,31 @@ createApp({
     const hasSearched = ref(false);
     
     const rhymeTab = ref("deep"); // 'deep' lub 'loose'
+    const searchedWord = ref("");
+    const sameSyllablesOnly = ref(true);
 
     let dictWorker = null;
 
     function initWorker() {
-      dictWorker = new Worker("dict-worker.js");
+      // Workers + fetch nie działają przy otwarciu pliku jako file:// — potrzebny lokalny serwer HTTP
+      try {
+        dictWorker = new Worker("dict-worker.js");
+      } catch (err) {
+        console.error(
+          "Nie udało się uruchomić workera słownika. Otwórz stronę przez lokalny serwer HTTP (np. python -m http.server), a nie przez dwuklik w plik.",
+          err
+        );
+        return;
+      }
       dictWorker.onmessage = (e) => {
         const { type, count, results } = e.data;
         if (type === "READY") {
           dictionaryCount.value = count;
         } else if (type === "RESULTS") {
           rhymeResultsRaw.value = results || { deep: {}, loose: {} };
-          
-          const hasDeep = Object.keys(rhymeResultsRaw.value.deep).length > 0;
-          const hasLoose = Object.keys(rhymeResultsRaw.value.loose).length > 0;
-          
-          if (!hasDeep && hasLoose) {
-             rhymeTab.value = 'loose';
-          } else {
-             rhymeTab.value = 'deep';
-          }
+          const hasDeep = Object.keys(filteredResults.value.deep).length > 0;
+          const hasLoose = Object.keys(filteredResults.value.loose).length > 0;
+          rhymeTab.value = !hasDeep && hasLoose ? "loose" : "deep";
         }
       };
       dictWorker.postMessage({ type: "LOAD", payload: { url: "static/slownik.txt" } });
@@ -110,15 +92,43 @@ createApp({
     function findRhymes() {
       hasSearched.value = true;
       if (!rhymeInput.value) return;
-      if (dictWorker) dictWorker.postMessage({ type: "FIND", payload: { word: rhymeInput.value } });
+      searchedWord.value = rhymeInput.value;
+      requestRhymes(rhymeInput.value);
     }
 
-    const currentRhymeList = computed(() => {
-      return rhymeResultsRaw.value[rhymeTab.value] || {};
+    function requestRhymes(word) {
+      if (!dictWorker) return;
+      const syllables = sameSyllablesOnly.value ? countSyllablesInWord(word) : 0;
+      dictWorker.postMessage({ type: "FIND", payload: { word, syllables } });
+    }
+
+    watch(sameSyllablesOnly, () => {
+      if (searchedWord.value) requestRhymes(searchedWord.value);
     });
+
+    const rhymeSyllables = computed(() =>
+      countSyllablesInWord(searchedWord.value || rhymeInput.value)
+    );
+
+    const filteredResults = computed(() => {
+      const raw = rhymeResultsRaw.value || { deep: {}, loose: {} };
+      const n = sameSyllablesOnly.value ? rhymeSyllables.value : 0;
+      return {
+        deep: filterRhymeGroupsBySyllables(raw.deep, n),
+        loose: filterRhymeGroupsBySyllables(raw.loose, n),
+      };
+    });
+
+    const currentRhymeList = computed(() => filteredResults.value[rhymeTab.value] || {});
 
     const hasAnyResults = computed(() => {
       return Object.keys(currentRhymeList.value).length > 0;
+    });
+
+    const filteredOut = computed(() => {
+      if (!sameSyllablesOnly.value || hasAnyResults.value) return false;
+      const raw = rhymeResultsRaw.value[rhymeTab.value] || {};
+      return Object.keys(raw).length > 0;
     });
 
     function updateSelection(e) {
@@ -215,10 +225,136 @@ createApp({
 
     const showLanding = ref(true);
     const text = ref("");
-    const syllableCounts = ref([]);
+    const lines = computed(() => text.value.split("\n"));
+    const syllableCounts = computed(() => lines.value.map(countSyllablesInLine));
+    const schemeInfo = computed(() => analyzeScheme(lines.value));
+
+    function letterTitle(index) {
+      const info = schemeInfo.value[index];
+      if (!info) return "";
+      const parts = [];
+      if (info.section) return "znacznik sekcji";
+      if (info.gram) parts.push("rym gramatyczny");
+      else if (info.rhymed) parts.push("rym dokładny");
+      if (info.multi) parts.push("rym składany z linią " + info.multiWith.map((j) => j + 1).join(", "));
+      return parts.join(" · ");
+    }
+
+    const lineTargets = ref([null]);
+    const alternates = ref([null]);
+    const cursorLine = ref(0);
+    let restoring = false;
+
+    watch(
+      text,
+      (next, prev) => {
+        if (restoring) return;
+        const prevLines = prev.split("\n");
+        const nextLines = next.split("\n");
+        lineTargets.value = remapByLine(lineTargets.value, prevLines, nextLines);
+        alternates.value = remapByLine(alternates.value, prevLines, nextLines);
+      },
+      { flush: "sync" }
+    );
+
+    function updateCursor(e) {
+      const el = (e && e.target) || document.getElementById("text-editor");
+      if (!el || el.selectionStart === undefined) return;
+      cursorLine.value = text.value.slice(0, el.selectionStart).split("\n").length - 1;
+    }
+
+    function setTarget(index, value) {
+      const next = lineTargets.value.slice();
+      next[index] = value;
+      lineTargets.value = next;
+    }
+
+    const currentCount = computed(() => syllableCounts.value[cursorLine.value] || 0);
+    const currentTarget = computed(() => {
+      const t = lineTargets.value[cursorLine.value];
+      return t === undefined ? null : t;
+    });
+    const prevTarget = computed(() =>
+      previousLineTarget(syllableCounts.value, lineTargets.value, cursorLine.value)
+    );
+
+    function pinTarget() {
+      if (currentCount.value > 0) setTarget(cursorLine.value, currentCount.value);
+    }
+    function matchPreviousTarget() {
+      if (prevTarget.value != null) setTarget(cursorLine.value, prevTarget.value);
+    }
+    function clearTarget() {
+      setTarget(cursorLine.value, null);
+    }
+
+    const currentAlt = computed(() => alternates.value[cursorLine.value] || null);
+    const currentAltCount = computed(() => (currentAlt.value ? countSyllablesInLine(currentAlt.value) : 0));
+
+    function setAlternate(index, value) {
+      const next = alternates.value.slice();
+      next[index] = value;
+      alternates.value = next;
+    }
+
+    function replaceLine(index, value) {
+      const all = lines.value.slice();
+      all[index] = value;
+      text.value = all.join("\n");
+      nextTick(() => {
+        const el = document.getElementById("text-editor");
+        if (!el) return;
+        const pos = all.slice(0, index + 1).join("\n").length;
+        el.focus();
+        el.selectionStart = el.selectionEnd = pos;
+        updateCursor({ target: el });
+      });
+    }
+
+    function saveAlternate() {
+      const i = cursorLine.value;
+      const line = lines.value[i];
+      if (!line || line.trim() === "") return;
+      setAlternate(i, line);
+      showToast("Zapisano wariant alternatywny linii " + (i + 1));
+    }
+
+    function swapAlternate() {
+      const i = cursorLine.value;
+      const alt = alternates.value[i];
+      if (!alt) return;
+      const old = lines.value[i];
+      replaceLine(i, alt);
+      setAlternate(i, old.trim() === "" ? null : old);
+    }
+
+    function clearAlternate() {
+      setAlternate(cursorLine.value, null);
+    }
+
+    const customDensity = ref(null);
+
+    function applyDensityPreset(value) {
+      if (value !== null) {
+        const n = Math.round(Number(value));
+        if (!Number.isFinite(n) || n < 1 || n > 40) return;
+        value = n;
+      }
+      lineTargets.value = applyDensity(lines.value, lineTargets.value, cursorLine.value, value);
+    }
+
+    const activeDensity = computed(() => {
+      const { start, end } = sectionRange(lines.value, cursorLine.value);
+      let found = null;
+      for (let i = start; i < end; i++) {
+        if (lines.value[i].trim() === "") continue;
+        const t = lineTargets.value[i];
+        if (t == null || (found !== null && t !== found)) return null;
+        found = t;
+      }
+      return found;
+    });
     function enterApp() { playIntroSound(); showLanding.value=false; }
-    function updateCounts() { syllableCounts.value = text.value.split("\n").map(countSyllablesInLine); }
-    watch(text, updateCounts);
     
     function syncScroll() {
       const ta = document.getElementById("text-editor");
@@ -227,13 +363,112 @@ createApp({
     }
     watch(showLanding, v => { if(!v) setTimeout(() => document.getElementById("text-editor")?.addEventListener("scroll", syncScroll), 100); });
 
+    const savedAt = ref(null);
+    const toast = ref("");
+    let saveTimer = null;
+    let toastTimer = null;
+
+    function saveDraft() {
+      try {
+        const draft = buildDraft({
+          text: text.value,
+          lineTargets: lineTargets.value,
+          alternates: alternates.value,
+          bpm: bpm.value,
+          metrum: metrum.value,
+          metroSoundType: metroSoundType.value,
+        });
+        localStorage.setItem(DRAFT_KEY, JSON.stringify(draft));
+        savedAt.value = draft.savedAt;
+      } catch (err) {
+        console.warn("Nie udało się zapisać szkicu", err);
+      }
+    }
+
+    function restoreDraft() {
+      let draft = null;
+      try {
+        draft = parseDraft(localStorage.getItem(DRAFT_KEY));
+      } catch (err) {
+        return;
+      }
+      if (!draft) return;
+      restoring = true;
+      text.value = draft.text;
+      restoring = false;
+      lineTargets.value = draft.lineTargets;
+      alternates.value = draft.alternates;
+      bpm.value = draft.bpm;
+      metrum.value = draft.metrum;
+      metroSoundType.value = draft.metroSoundType;
+      savedAt.value = draft.savedAt;
+    }
+
+    restoreDraft();
+    watch([text, lineTargets, alternates, bpm, metrum, metroSoundType], () => {
+      clearTimeout(saveTimer);
+      saveTimer = setTimeout(saveDraft, 400);
+    }, { deep: true });
+
+    function flushDraft() {
+      if (saveTimer === null) return;
+      clearTimeout(saveTimer);
+      saveTimer = null;
+      saveDraft();
+    }
+    window.addEventListener("beforeunload", flushDraft);
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) flushDraft();
+    });
+
+    const savedLabel = computed(() => {
+      if (!savedAt.value) return "";
+      const d = new Date(savedAt.value);
+      return "zapisano " + d.toLocaleTimeString("pl-PL", { hour: "2-digit", minute: "2-digit" });
+    });
+
+    function showToast(msg) {
+      toast.value = msg;
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => { toast.value = ""; }, 2000);
+    }
+
+    function legacyCopy(value) {
+      const ta = document.createElement("textarea");
+      ta.value = value;
+      ta.setAttribute("readonly", "");
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      let ok = false;
+      try { ok = document.execCommand("copy"); } catch (err) {}
+      document.body.removeChild(ta);
+      return ok;
+    }
+
+    async function copyLyrics() {
+      const value = text.value;
+      let ok = false;
+      try {
+        await navigator.clipboard.writeText(value);
+        ok = true;
+      } catch (err) {
+        ok = legacyCopy(value);
+      }
+      showToast(ok ? "Skopiowano tekst do schowka" : "Nie udało się skopiować tekstu");
+    }
+
     onMounted(() => { loadSounds(); initWorker(); });
-    onUnmounted(() => { if(timerID) cancelAnimationFrame(timerID); dictWorker?.terminate(); });
+    onUnmounted(() => { clearTimeout(saveTimer); if(timerID) cancelAnimationFrame(timerID); dictWorker?.terminate(); });
 
     return {
-      showLanding, enterApp, text, syllableCounts, playTone,
+      showLanding, enterApp, text, syllableCounts, schemeInfo, playTone,
+      letterTitle, savedLabel, toast, copyLyrics, alternates, currentAlt, currentAltCount, saveAlternate, swapAlternate, clearAlternate, countSyllablesInLine, customDensity, applyDensityPreset, activeDensity,
+      lineTargets, cursorLine, updateCursor, currentCount, currentTarget, prevTarget, pinTarget, matchPreviousTarget, clearTarget, isMismatch,
       showMetronomePanel, toggleMetronomePanel, bpm, metrum, metroSoundType, isPlaying, togglePlay, currentBeat,
-      showRhymePanel, toggleRhymePanel, rhymeInput, rhymeTab, currentRhymeList, findRhymes, insertRhyme, hasSearched, updateSelection, dictionaryCount, hasAnyResults
+      showRhymePanel, toggleRhymePanel, rhymeInput, rhymeTab, currentRhymeList, findRhymes, insertRhyme, hasSearched, updateSelection, dictionaryCount, hasAnyResults,
+      rhymeSyllables, sameSyllablesOnly, filteredOut
     };
   }
 }).mount("#app");

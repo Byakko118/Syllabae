@@ -120,6 +120,23 @@
     return { deep, loose };
   }
 
+  function vowelContour(words, n = 3) {
+    const phonetic = toPhonetic(words.join(""));
+    const vowels = [];
+    for (let i = 0; i < phonetic.length; i++) {
+      const char = phonetic[i];
+      if (!VOWELS.includes(char)) continue;
+      if (char === "i" && i + 1 < phonetic.length && VOWELS.includes(phonetic[i + 1])) continue;
+      vowels.push(char);
+    }
+    if (vowels.length === 0) return null;
+    return {
+      vowels: vowels.slice(-n).join(""),
+      count: vowels.length,
+      last: phonetic[phonetic.length - 1],
+    };
+  }
+
   function mapPosToCategory(rawTag) {
     if (!rawTag) return "inne";
     const tag = rawTag.split(":")[0].toLowerCase();
@@ -170,11 +187,17 @@
     if (/(anie|eniu|ania|aniem|enie|eniu)$/.test(w)) return "anie";
     if (/(ali|ały|eli|ely)$/.test(w)) return "ali";
     if (/(ego|emu|ych|ymi)$/.test(w)) return "ego";
-    if (/ość$/.test(w)) return "osc";
+    if (/(ość|ości|ością|ościach|ościami|ościom)$/.test(w)) return "osc";
+    if (/(łem|łam|łeś|łaś|liśmy|łyśmy)$/.test(w)) return "praet";
+    if (/(ować|ujesz|uje|ujemy)$/.test(w)) return "owac";
+    // -ach/-ami są jednoznacznie przypadkowe; -om tylko po miękkiej spółgłosce (-iom, -jom),
+    // żeby nie łapać rzeczowników typu atom, ogrom.
+    if (/[aąeęioóuy].+(ach|ami)$/.test(w)) return "przyp";
+    if (/[aąeęioóuy].*(i|j)om$/.test(w)) return "przyp";
     return null;
   }
 
-  const api = { toPhonetic, getRhymeProfile, mapPosToCategory, suffixFamily, VOWELS };
+  const api = { toPhonetic, getRhymeProfile, vowelContour, mapPosToCategory, suffixFamily, VOWELS };
   if (typeof self !== "undefined") Object.assign(self, api);
   if (typeof module !== "undefined" && module.exports) module.exports = api;
 })(typeof self !== "undefined" ? self : this);

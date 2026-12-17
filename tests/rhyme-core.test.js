@@ -73,3 +73,48 @@ test("suffix families", () => {
   assert.equal(suffixFamily("miłość"), "osc");
   assert.equal(suffixFamily("woda"), null);
 });
+
+test("suffix families: czas przeszły, przypadki, -ość, -ować", () => {
+  assert.equal(suffixFamily("robiłem"), suffixFamily("mówiłem"));
+  assert.equal(suffixFamily("robiłem"), "praet");
+  assert.equal(suffixFamily("byłaś"), "praet");
+  assert.equal(suffixFamily("kochaliśmy"), "praet");
+  assert.equal(suffixFamily("miłości"), "osc");
+  assert.equal(suffixFamily("radością"), "osc");
+  assert.equal(suffixFamily("pracować"), "owac");
+  assert.equal(suffixFamily("kupujesz"), "owac");
+  assert.equal(suffixFamily("kupuje"), "owac");
+  assert.equal(suffixFamily("domami"), "przyp");
+  assert.equal(suffixFamily("ludziach"), "przyp");
+  assert.equal(suffixFamily("ludziom"), "przyp");
+  assert.equal(suffixFamily("strach"), null);
+  assert.equal(suffixFamily("dom"), null);
+});
+
+test("przyp: rzeczowniki na -om (atom, ogrom) nie są rodziną gramatyczną", () => {
+  assert.equal(suffixFamily("atom"), null);
+  assert.equal(suffixFamily("ogrom"), null);
+  assert.notEqual(suffixFamily("atom"), suffixFamily("ogrom") || "x");
+  assert.equal(suffixFamily("ludziom"), "przyp");
+});
+
+test("gramatyczne rymy mają wspólny klucz deep i rodzinę", () => {
+  const a = "robiłem", b = "mówiłem";
+  assert.equal(getRhymeProfile(a).deep, getRhymeProfile(b).deep);
+  assert.equal(suffixFamily(a), suffixFamily(b));
+});
+
+const { vowelContour } = require("../rhyme-core.js");
+
+test("vowelContour: ostatnie samogłoski ponad granicą słów", () => {
+  const phrase = vowelContour(["po", "co", "mi"]);
+  assert.equal(phrase.vowels, "ooi");
+  assert.equal(phrase.last, "i");
+  const word = vowelContour(["sokoli"]);
+  assert.equal(word.vowels, "ooi");
+  assert.equal(word.last, "i");
+  assert.equal(vowelContour(["miasto"]).vowels, "ao");
+  assert.equal(vowelContour(["kot"]).vowels, "o");
+  assert.equal(vowelContour([]), null);
+  assert.equal(vowelContour(["pstr"]), null);
+});

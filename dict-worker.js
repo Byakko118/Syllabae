@@ -1,6 +1,6 @@
 let dictData = [];
 
-importScripts("rhyme-core.js");
+importScripts("rhyme-core.js", "lyric-core.js");
 
 const deepIndex = new Map();
 const looseIndex = new Map();
@@ -41,7 +41,7 @@ self.onmessage = async (e) => {
   if (type === "LOAD") {
     await loadDictionary(payload.url);
   } else if (type === "FIND") {
-    findRhymes(payload.word);
+    findRhymes(payload.word, payload.syllables);
   }
 };
 
@@ -131,7 +131,7 @@ function pushCapped(bucket, key, word, limit) {
   if (bucket[key].length < limit) bucket[key].push(word);
 }
 
-function findRhymes(rawTarget) {
+function findRhymes(rawTarget, syllables) {
   const target = rawTarget.toLowerCase().trim().replace(/[^a-zqcąęćłńóśźż]/g, "");
   if (!target) {
     self.postMessage({ type: "RESULTS", results: null });
@@ -152,6 +152,7 @@ function findRhymes(rawTarget) {
   for (let k = 0; k < deepIds.length; k++) {
     const entry = dictData[deepIds[k]];
     if (entry.word === target) continue;
+    if (syllables && countSyllablesInWord(entry.word) !== syllables) continue;
     const isNoble =
       targetCat &&
       entry.cat !== "inne" &&
@@ -174,6 +175,7 @@ function findRhymes(rawTarget) {
     const entry = dictData[looseIds[k]];
     if (entry.word === target) continue;
     if (entry.deepKey === targetProfile.deep) continue;
+    if (syllables && countSyllablesInWord(entry.word) !== syllables) continue;
     pushCapped(looseResults, entry.cat, entry.word, LIMIT_PER_CAT);
   }
 

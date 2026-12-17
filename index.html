@@ -52,10 +52,20 @@
         <main v-if="!showLanding" class="main-container">
           <div class="editor-header">
             <div class="header-left">
-              <h2>Syllabae <span class="version">v1.5</span></h2>
+              <h2>Syllabae <span class="version">v1.6</span></h2>
+              <span v-if="savedLabel" class="saved-label">{{ savedLabel }}</span>
             </div>
 
             <div class="header-controls">
+              <button
+                @click="copyLyrics"
+                class="icon-btn"
+                title="Kopiuj tekst (bez liczników)"
+                aria-label="Kopiuj tekst"
+              >
+                <i class="fa-regular fa-copy"></i>
+              </button>
+
               <div class="panel-wrapper">
                 <button
                   @click="toggleRhymePanel"
@@ -99,6 +109,14 @@
                       </button>
                     </div>
 
+                    <div v-if="rhymeSyllables" class="rhyme-syl-row">
+                      <span class="syl-caption">sylaby: {{ rhymeSyllables }}</span>
+                      <label class="syl-toggle" title="Pokaż tylko rymy o tej samej liczbie sylab">
+                        <input type="checkbox" v-model="sameSyllablesOnly" />
+                        <span>tylko {{ rhymeSyllables }}-sylabowe</span>
+                      </label>
+                    </div>
+
                     <div class="rhyme-results-container">
                       <div v-if="hasAnyResults" class="rhyme-groups">
                         <div
@@ -124,7 +142,11 @@
                         v-else-if="rhymeInput && hasSearched"
                         class="no-results"
                       >
-                        <span v-if="rhymeTab === 'deep'">
+                        <span v-if="filteredOut">
+                          <span class="emoji">🔎</span> Brak rymów o
+                          {{ rhymeSyllables }} sylabach.<br />Wyłącz filtr sylab.
+                        </span>
+                        <span v-else-if="rhymeTab === 'deep'">
                           <span class="emoji">🤔</span> Brak idealnych rymów.<br />Sprawdź
                           zakładkę "Luźne"!
                         </span>
@@ -147,6 +169,19 @@
                     </div>
                   </div>
                 </transition>
+              </div>
+
+              <div
+                v-if="isPlaying && !showMetronomePanel"
+                class="header-pulse"
+                :title="'Metronom: ' + bpm + ' BPM'"
+              >
+                <span
+                  v-for="n in metrum"
+                  :key="n"
+                  class="pulse-dot"
+                  :class="{ active: currentBeat === n - 1, accent: n === 1 }"
+                ></span>
               </div>
 
               <div class="panel-wrapper">
@@ -213,13 +248,15 @@
                         <i v-else class="fa-solid fa-stop"></i>
                         {{ isPlaying ? 'STOP' : 'START' }}
                       </button>
-                      <div class="beat-indicator">
+                      <div class="beat-indicator" aria-label="Aktualny takt">
                         <div
                           v-for="n in metrum"
                           :key="n"
                           class="beat-dot"
                           :class="{ active: currentBeat === n - 1 && isPlaying, accent: n === 1 }"
-                        ></div>
+                        >
+                          {{ n }}
+                        </div>
                       </div>
                     </div>
                   </div>
@@ -231,15 +268,130 @@
               </button>
             </div>
           </div>
+          <div class="craft-toolbar">
+            <div class="craft-group">
+              <span class="craft-label">Cel sylab</span>
+              <button
+                class="chip-btn"
+                :disabled="currentCount === 0"
+                @mousedown.prevent
+                @click="pinTarget"
+                title="Ustaw liczbę sylab tej linii jako cel"
+              >
+                <i class="fa-solid fa-thumbtack"></i> Przypnij
+              </button>
+              <button
+                class="chip-btn"
+                :disabled="prevTarget == null"
+                @mousedown.prevent
+                @click="matchPreviousTarget"
+                title="Cel taki jak w poprzedniej linii (Jak wyżej)"
+              >
+                <i class="fa-solid fa-arrow-up"></i> Jak wyżej
+              </button>
+              <button
+                class="chip-btn"
+                :disabled="currentTarget == null"
+                @mousedown.prevent
+                @click="clearTarget"
+                title="Usuń cel tej linii"
+              >
+                <i class="fa-solid fa-xmark"></i> Wyczyść
+              </button>
+            </div>
+            <div class="craft-group">
+              <span class="craft-label">Gęstość</span>
+              <button
+                v-for="n in [8, 12, 16]"
+                :key="n"
+                class="chip-btn chip-num"
+                :class="{ active: activeDensity === n }"
+                @mousedown.prevent
+                @click="applyDensityPreset(n)"
+                :title="'Cel ' + n + ' sylab dla wszystkich linii tej sekcji'"
+              >
+                {{ n }}
+              </button>
+              <input
+                type="number"
+                class="chip-input"
+                v-model.number="customDensity"
+                min="1"
+                max="40"
+                placeholder="inne"
+                title="Własna liczba sylab (1–40), Enter zatwierdza"
+                @keyup.enter="applyDensityPreset(customDensity)"
+              />
+              <button
+                class="chip-btn"
+                @mousedown.prevent
+                @click="applyDensityPreset(null)"
+                title="Usuń cele wszystkich linii tej sekcji"
+              >
+                <i class="fa-solid fa-eraser"></i> Bez celów
+              </button>
+            </div>
+            <div class="craft-group">
+              <span class="craft-label">Alt</span>
+              <button
+                class="chip-btn"
+                :disabled="currentCount === 0"
+                @mousedown.prevent
+                @click="saveAlternate"
+                title="Zapisz tę linię jako wariant alternatywny"
+              >
+                <i class="fa-regular fa-bookmark"></i> Zapisz alt
+              </button>
+              <button
+                class="chip-btn"
+                :disabled="!currentAlt"
+                @mousedown.prevent
+                @click="swapAlternate"
+                title="Zamień linię z zapisanym wariantem"
+              >
+                <i class="fa-solid fa-right-left"></i> Zamień
+              </button>
+            </div>
+            <div class="craft-status">
+              Linia {{ cursorLine + 1 }}:
+              <b>{{ currentCount }}</b> sylab<template v-if="currentTarget != null">
+                · cel <b :class="{ warn: isMismatch(currentCount, currentTarget) }">{{ currentTarget }}</b></template>
+            </div>
+          </div>
           <div class="editor-wrapper">
             <div class="sylab-container">
               <div
                 v-for="(count, index) in syllableCounts"
                 :key="index"
                 class="sylab-line"
-                :class="{ 'zero': count === 0 }"
+                :class="{
+                  'zero': count === 0 && !schemeInfo[index].section,
+                  'sylab-section': schemeInfo[index].section,
+                  'sylab-mismatch': isMismatch(count, lineTargets[index]),
+                  'sylab-match': lineTargets[index] != null && !isMismatch(count, lineTargets[index]),
+                  'current': index === cursorLine
+                }"
               >
-                {{ count }}
+                <span
+                  v-if="alternates[index]"
+                  class="sy-alt"
+                  :class="{ 'alt-fit': lineTargets[index] != null && !isMismatch(countSyllablesInLine(alternates[index]), lineTargets[index]) }"
+                  :title="'Alt: ' + alternates[index]"
+                  >~{{ countSyllablesInLine(alternates[index]) }}</span
+                >
+                <span v-else class="sy-alt"></span>
+                <span class="sy-count">{{ count }}<span v-if="lineTargets[index] != null" class="sy-target">/{{ lineTargets[index] }}</span></span>
+                <span
+                  class="sy-letter"
+                  :class="{
+                    'scheme-gram': schemeInfo[index].gram,
+                    'scheme-noble': schemeInfo[index].rhymed && !schemeInfo[index].gram
+                  }"
+                  :title="letterTitle(index)"
+                  >{{ schemeInfo[index].section ? '§' : schemeInfo[index].letter
+                  }}<i v-if="schemeInfo[index].gram" class="sy-gr">gr</i
+                  ><i v-if="schemeInfo[index].multi" class="sy-multi">⋯</i></span
+                >
               </div>
             </div>
             <textarea
@@ -249,13 +401,32 @@
               wrap="off"
               spellcheck="false"
               placeholder="Zacznij pisać swój tekst piosenki..."
-              @mouseup="updateSelection"
-              @keyup="updateSelection"
+              @mouseup="updateSelection($event); updateCursor($event)"
+              @keyup="updateSelection($event); updateCursor($event)"
+              @input="updateCursor"
+              @focus="updateCursor"
             ></textarea>
+            <transition name="pop-down">
+              <div v-if="currentAlt" class="alt-popover">
+                <span class="alt-tag">ALT · ~{{ currentAltCount }} sylab</span>
+                <span class="alt-text">{{ currentAlt }}</span>
+                <button class="chip-btn" @mousedown.prevent @click="swapAlternate">
+                  <i class="fa-solid fa-right-left"></i> Zamień
+                </button>
+                <button class="chip-btn" @mousedown.prevent @click="clearAlternate" title="Usuń wariant">
+                  <i class="fa-solid fa-xmark"></i>
+                </button>
+              </div>
+            </transition>
           </div>
         </main>
       </transition>
+      <transition name="fade">
+        <div v-if="toast" class="toast" role="status">{{ toast }}</div>
+      </transition>
     </div>
+    <script src="rhyme-core.js"></script>
+    <script src="lyric-core.js"></script>
     <script src="app.js"></script>
   </body>
 </html>
