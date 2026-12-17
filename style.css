@@ -675,6 +675,9 @@ select {
   border-color: #00d2ff;
   color: #000;
 }
+.chip-btn.active i {
+  color: #000;
+}
 .chip-btn:disabled {
   opacity: 0.35;
   cursor: default;
@@ -787,6 +790,34 @@ select {
 .craft-status b.warn {
   color: #ffb347;
 }
+.neighbor-note {
+  color: #d9a35f;
+  border-bottom: 1px dotted rgba(255, 179, 71, 0.6);
+  cursor: help;
+}
+
+.bpm-suggest {
+  flex-basis: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  padding-top: 8px;
+  border-top: 1px dashed rgba(255, 255, 255, 0.08);
+  font-size: 0.8rem;
+  color: #b4b4b4;
+}
+.bpm-suggest b {
+  font-family: "Consolas", monospace;
+  color: #00d2ff;
+}
+.bpm-muted {
+  font-size: 0.74rem;
+  color: #7a7a7a;
+}
+.bpm-close {
+  margin-left: auto;
+}
 
 .editor-wrapper {
   position: relative;
@@ -880,6 +911,12 @@ select {
 }
 .sylab-line.sylab-mismatch .sy-count {
   color: #ffb347;
+}
+.sylab-line.sylab-neighbor-jump .sy-count {
+  text-decoration: underline dotted rgba(255, 179, 71, 0.75);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 5px;
+  cursor: help;
 }
 .sylab-line.sylab-section .sy-count {
   color: #4a4a4a;

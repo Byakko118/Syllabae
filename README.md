@@ -88,4 +88,14 @@ Wszystko działa lokalnie w przeglądarce, bez backendu i bez generowania tekstu
 * **Rym składany** - fioletowe `⋯`, gdy końcówka kilku słów pasuje samogłoskami do innej linii (np. *po co mi* / *sokoli*). Tylko wykrywanie.
 * **Puls metronomu** - duże, numerowane kropki w panelu i mały puls w nagłówku, gdy panel jest zamknięty.
 
+### **Strefa gęstości (v1.7)**
+
+Chipy gęstości nadal *ustawiają* liczbę (cel), a przełącznik **Tryb** mówi, *jak ściśle* ją liczyć.
+
+* **Strefa ±2** (domyślnie) - linia trzyma cel, gdy różni się od niego najwyżej o 2 sylaby (cel 12 → 10–14 na zielono). To strefa do planowania, a nie ocena, czy tekst siedzi w bicie.
+* **Dokładnie** - stare zachowanie: zielono tylko przy identycznej liczbie (przydaje się do refrenów i ćwiczeń).
+* **Skok gęstości** - w trybie Strefa licznik linii dostaje kropkowane podkreślenie, gdy różni się od poprzedniej linii o 5+ sylab. Pusta linia i znacznik sekcji przerywają porównanie.
+* **Z BPM** - pokazuje sugerowaną strefę z tempa metronomu (np. ~12 ±2 przy 90 BPM) i ustawia ją dla sekcji dopiero po kliknięciu **Zastosuj**. Zmiana BPM później niczego nie przestawia. Przy trapie w half-time popraw ręcznie.
+* Tryb zapisuje się w szkicu (`matchMode` w `syllabae.draft.v1`).
+
 Testy: `node --test tests/*.test.js`.
