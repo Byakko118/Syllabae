@@ -113,14 +113,120 @@ test("gram: pusta linia i samotna linia nie są gramatyczne", () => {
 
 const { isMismatch, remapByLine, previousLineTarget } = require("../lyric-core.js");
 
-test("niezgodność celu: brak celu jest cichy", () => {
+test("niezgodność celu: brak celu jest cichy w obu trybach", () => {
+  for (const mode of ["zone", "exact"]) {
+    assert.equal(isMismatch(11, null, mode), false, mode);
+    assert.equal(isMismatch(11, undefined, mode), false, mode);
+    assert.equal(isMismatch(0, null, mode), false, mode);
+  }
   assert.equal(isMismatch(11, null), false);
-  assert.equal(isMismatch(11, undefined), false);
-  assert.equal(isMismatch(0, null), false);
-  assert.equal(isMismatch(11, 11), false);
-  assert.equal(isMismatch(9, 11), true);
-  assert.equal(isMismatch(12, 11), true);
-  assert.equal(isMismatch(0, 11), true);
+});
+
+test("niezgodność celu: tryb dokładny wymaga równej liczby", () => {
+  assert.equal(isMismatch(11, 11, "exact"), false);
+  assert.equal(isMismatch(9, 11, "exact"), true);
+  assert.equal(isMismatch(12, 11, "exact"), true);
+  assert.equal(isMismatch(0, 11, "exact"), true);
+  assert.equal(isMismatch(11, 12, "exact"), true);
+});
+
+const { ZONE_TOLERANCE, isInZone } = require("../lyric-core.js");
+
+test("strefa: domyślny tryb z tolerancją ±2", () => {
+  assert.equal(ZONE_TOLERANCE, 2);
+  assert.equal(isMismatch(11, 12), false);
+  assert.equal(isMismatch(13, 12), false);
+  assert.equal(isMismatch(10, 12), false);
+  assert.equal(isMismatch(14, 12), false);
+  assert.equal(isMismatch(12, 12), false);
+  assert.equal(isMismatch(9, 12), true);
+  assert.equal(isMismatch(15, 12), true);
+  assert.equal(isMismatch(0, 12), true);
+  assert.equal(isMismatch(11, 12, "zone"), false);
+  assert.equal(isMismatch(9, 12, "zone"), true);
+});
+
+test("strefa: własna tolerancja", () => {
+  assert.equal(isMismatch(11, 12, "zone", 0), true);
+  assert.equal(isMismatch(9, 12, "zone", 3), false);
+});
+
+test("isInZone: w strefie tylko z ustawionym celem", () => {
+  assert.equal(isInZone(11, 12), true);
+  assert.equal(isInZone(14, 12), true);
+  assert.equal(isInZone(9, 12), false);
+  assert.equal(isInZone(11, null), false);
+  assert.equal(isInZone(11, undefined), false);
+  assert.equal(isInZone(11, 12, 0), false);
+});
+
+const { suggestCenterFromBpm } = require("../lyric-core.js");
+
+test("suggestCenterFromBpm: progi tabeli planowania", () => {
+  assert.equal(suggestCenterFromBpm(30), 14);
+  assert.equal(suggestCenterFromBpm(84), 14);
+  assert.equal(suggestCenterFromBpm(85), 12);
+  assert.equal(suggestCenterFromBpm(90), 12);
+  assert.equal(suggestCenterFromBpm(99), 12);
+  assert.equal(suggestCenterFromBpm(100), 10);
+  assert.equal(suggestCenterFromBpm(119), 10);
+  assert.equal(suggestCenterFromBpm(120), 9);
+  assert.equal(suggestCenterFromBpm(139), 9);
+  assert.equal(suggestCenterFromBpm(140), 8);
+  assert.equal(suggestCenterFromBpm(300), 8);
+});
+
+test("suggestCenterFromBpm: brak poprawnego BPM to null", () => {
+  assert.equal(suggestCenterFromBpm(""), null);
+  assert.equal(suggestCenterFromBpm(null), null);
+  assert.equal(suggestCenterFromBpm(undefined), null);
+  assert.equal(suggestCenterFromBpm(NaN), null);
+  assert.equal(suggestCenterFromBpm(0), null);
+  assert.equal(suggestCenterFromBpm(-90), null);
+});
+
+const { neighborDelta, isNeighborJump, NEIGHBOR_JUMP_THRESHOLD } = require("../lyric-core.js");
+
+test("neighborDelta: różnica względem poprzedniej linii ze znakiem", () => {
+  const lines = ["a", "b", "c"];
+  assert.equal(neighborDelta([10, 16, 12], lines, 1), 6);
+  assert.equal(neighborDelta([10, 16, 12], lines, 2), -4);
+  assert.equal(neighborDelta([10, 16, 12], lines, 0), null);
+});
+
+test("neighborDelta: pusta linia i znacznik sekcji przerywają łańcuch", () => {
+  assert.equal(neighborDelta([10, 0, 16], ["a", "", "b"], 2), null);
+  assert.equal(neighborDelta([10, 0, 16], ["a", "   ", "b"], 2), null);
+  assert.equal(neighborDelta([10, 0, 16], ["a", "[Refren]", "b"], 2), null);
+  assert.equal(neighborDelta([0, 16], ["[Zwrotka]", "b"], 1), null);
+});
+
+test("neighborDelta: bieżąca linia pusta, sekcja lub bez sylab to null", () => {
+  assert.equal(neighborDelta([10, 0], ["a", ""], 1), null);
+  assert.equal(neighborDelta([10, 0], ["a", "[Refren]"], 1), null);
+  assert.equal(neighborDelta([10, 0], ["a", "..."], 1), null);
+  assert.equal(neighborDelta([0, 10], ["...", "a"], 1), null);
+});
+
+test("isNeighborJump: próg 5 w obie strony", () => {
+  const lines = ["a", "b"];
+  assert.equal(NEIGHBOR_JUMP_THRESHOLD, 5);
+  assert.equal(isNeighborJump([10, 16], lines, 1), true);
+  assert.equal(isNeighborJump([10, 15], lines, 1), true);
+  assert.equal(isNeighborJump([16, 10], lines, 1), true);
+  assert.equal(isNeighborJump([10, 14], lines, 1), false);
+  assert.equal(isNeighborJump([10, 12], lines, 1), false);
+  assert.equal(isNeighborJump([10, 16], lines, 0), false);
+  assert.equal(isNeighborJump([10, 0, 16], ["a", "", "b"], 2), false);
+  assert.equal(isNeighborJump([10, 0, 16], ["a", "[Refren]", "b"], 2), false);
+  assert.equal(isNeighborJump([10, 13], lines, 1, 3), true);
+});
+
+test("isNeighborJump: na prawdziwych liniach tekstu", () => {
+  const lines = ["ala ma kota a kot ma", "ala ma kota a kot ma ale nie wiem czemu tak"];
+  const counts = lines.map(countSyllablesInLine);
+  assert.equal(counts[1] - counts[0] >= 5, true);
+  assert.equal(isNeighborJump(counts, lines, 1), true);
 });
 
 test("remapByLine: edycja linii zachowuje cele", () => {
@@ -172,8 +278,30 @@ test("klucz szkicu i serializacja", () => {
     bpm: 100,
     metrum: 3,
     metroSoundType: "rock",
+    matchMode: "zone",
     savedAt: 1700000000000,
   });
+});
+
+test("buildDraft: zapisuje tryb, niepoprawny tryb to strefa", () => {
+  const base = { text: "a", lineTargets: [null], bpm: 90, metrum: 4, metroSoundType: "classic" };
+  assert.equal(buildDraft({ ...base, matchMode: "exact" }, 1).matchMode, "exact");
+  assert.equal(buildDraft({ ...base, matchMode: "zone" }, 1).matchMode, "zone");
+  assert.equal(buildDraft({ ...base, matchMode: "bogus" }, 1).matchMode, "zone");
+});
+
+test("parseDraft: tryb dopasowania domyślnie strefa, round-trip zachowuje dokładny", () => {
+  assert.equal(parseDraft(JSON.stringify({ text: "a" })).matchMode, "zone");
+  assert.equal(parseDraft(JSON.stringify({ text: "a", matchMode: "foo" })).matchMode, "zone");
+  assert.equal(parseDraft(JSON.stringify({ text: "a", matchMode: 5 })).matchMode, "zone");
+  const raw = JSON.stringify(
+    buildDraft({ text: "a", lineTargets: [12], bpm: 90, metrum: 4, metroSoundType: "classic", matchMode: "exact" }, 2)
+  );
+  assert.equal(parseDraft(raw).matchMode, "exact");
+  const rawZone = JSON.stringify(
+    buildDraft({ text: "a", lineTargets: [12], bpm: 90, metrum: 4, metroSoundType: "classic", matchMode: "zone" }, 2)
+  );
+  assert.equal(parseDraft(rawZone).matchMode, "zone");
 });
 
 test("parseDraft: poprawny JSON round-trip", () => {

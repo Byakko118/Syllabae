@@ -150,8 +150,46 @@
     return analyzeScheme(lines).map((o) => o.letter);
   }
 
-  function isMismatch(count, target) {
-    return target !== null && target !== undefined && count !== target;
+  const ZONE_TOLERANCE = 2;
+  const MATCH_MODES = ["zone", "exact"];
+  const NEIGHBOR_JUMP_THRESHOLD = 5;
+
+  function isMismatch(count, target, mode = "zone", tolerance = ZONE_TOLERANCE) {
+    if (target === null || target === undefined) return false;
+    if (mode === "exact") return count !== target;
+    return Math.abs(count - target) > tolerance;
+  }
+
+  function isInZone(count, target, tolerance = ZONE_TOLERANCE) {
+    return target !== null && target !== undefined && Math.abs(count - target) <= tolerance;
+  }
+
+  function suggestCenterFromBpm(bpm) {
+    if (bpm === null || bpm === "" || typeof bpm === "boolean") return null;
+    const n = Number(bpm);
+    if (!Number.isFinite(n) || n <= 0) return null;
+    if (n < 85) return 14;
+    if (n < 100) return 12;
+    if (n < 120) return 10;
+    if (n < 140) return 9;
+    return 8;
+  }
+
+  function isDensityLine(counts, lines, i) {
+    const line = lines[i];
+    return typeof line === "string" && line.trim() !== "" && !isSectionLine(line) && counts[i] > 0;
+  }
+
+  function neighborDelta(counts, lines, index) {
+    if (index < 1 || !isDensityLine(counts, lines, index) || !isDensityLine(counts, lines, index - 1)) {
+      return null;
+    }
+    return counts[index] - counts[index - 1];
+  }
+
+  function isNeighborJump(counts, lines, index, threshold = NEIGHBOR_JUMP_THRESHOLD) {
+    const d = neighborDelta(counts, lines, index);
+    return d !== null && Math.abs(d) >= threshold;
   }
 
   function remapByLine(values, oldLines, newLines) {
@@ -189,6 +227,7 @@
       bpm: state.bpm,
       metrum: state.metrum,
       metroSoundType: state.metroSoundType,
+      matchMode: MATCH_MODES.includes(state.matchMode) ? state.matchMode : "zone",
       savedAt: now === undefined ? Date.now() : now,
     };
   }
@@ -225,6 +264,7 @@
       bpm: clampInt(data.bpm, 10, 500, 90),
       metrum: clampInt(data.metrum, 1, 12, 4),
       metroSoundType: SOUND_TYPES.includes(data.metroSoundType) ? data.metroSoundType : "classic",
+      matchMode: MATCH_MODES.includes(data.matchMode) ? data.matchMode : "zone",
       savedAt: Number.isFinite(data.savedAt) ? data.savedAt : null,
     };
   }
@@ -264,7 +304,14 @@
     DRAFT_KEY,
     buildDraft,
     parseDraft,
+    ZONE_TOLERANCE,
+    MATCH_MODES,
+    NEIGHBOR_JUMP_THRESHOLD,
     isMismatch,
+    isInZone,
+    suggestCenterFromBpm,
+    neighborDelta,
+    isNeighborJump,
     remapByLine,
     previousLineTarget,
     lastWord,

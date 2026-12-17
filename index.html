@@ -52,7 +52,7 @@
         <main v-if="!showLanding" class="main-container">
           <div class="editor-header">
             <div class="header-left">
-              <h2>Syllabae <span class="version">v1.6</span></h2>
+              <h2>Syllabae <span class="version">v1.7</span></h2>
               <span v-if="savedLabel" class="saved-label">{{ savedLabel }}</span>
             </div>
 
@@ -300,7 +300,7 @@
               </button>
             </div>
             <div class="craft-group">
-              <span class="craft-label">Gęstość</span>
+              <span class="craft-label">Gęstość · ustaw cel</span>
               <button
                 v-for="n in [8, 12, 16]"
                 :key="n"
@@ -330,6 +330,36 @@
               >
                 <i class="fa-solid fa-eraser"></i> Bez celów
               </button>
+              <button
+                class="chip-btn"
+                :class="{ active: showBpmSuggest }"
+                @mousedown.prevent
+                @click="toggleBpmSuggest"
+                :title="bpmSuggestTitle"
+              >
+                <i class="fa-solid fa-gauge"></i> Z BPM
+              </button>
+            </div>
+            <div class="craft-group">
+              <span class="craft-label">Tryb · jak ściśle</span>
+              <button
+                class="chip-btn"
+                :class="{ active: matchMode === 'zone' }"
+                @mousedown.prevent
+                @click="setMatchMode('zone')"
+                :title="'Strefa: linia trzyma cel, gdy różni się od niego najwyżej o ' + zoneTolerance + ' sylaby'"
+              >
+                Strefa ±{{ zoneTolerance }}
+              </button>
+              <button
+                class="chip-btn"
+                :class="{ active: matchMode === 'exact' }"
+                @mousedown.prevent
+                @click="setMatchMode('exact')"
+                title="Dokładnie: linia trzyma cel tylko przy identycznej liczbie sylab"
+              >
+                Dokładnie
+              </button>
             </div>
             <div class="craft-group">
               <span class="craft-label">Alt</span>
@@ -355,8 +385,38 @@
             <div class="craft-status">
               Linia {{ cursorLine + 1 }}:
               <b>{{ currentCount }}</b> sylab<template v-if="currentTarget != null">
-                · cel <b :class="{ warn: isMismatch(currentCount, currentTarget) }">{{ currentTarget }}</b></template>
+                · cel <b :class="{ warn: targetMismatch(currentCount, currentTarget) }">{{ currentTarget }}</b>{{ matchMode === 'zone' ? ' ±' + zoneTolerance : ' (dokładnie)' }}</template><template v-if="currentNeighborDelta != null">
+                · <span class="neighbor-note" :title="neighborTitle(cursorLine)">skok {{ signedDelta(currentNeighborDelta) }}</span></template>
             </div>
+            <transition name="pop-down">
+              <div v-if="showBpmSuggest" class="bpm-suggest">
+                <template v-if="bpmCenter != null">
+                  <span>
+                    Sugerowana strefa <b>~{{ bpmCenter }} ±{{ zoneTolerance }}</b> przy {{ bpm }} BPM
+                    <span class="bpm-muted">(planowanie, nie beat)</span>
+                  </span>
+                  <button
+                    class="chip-btn"
+                    @mousedown.prevent
+                    @click="applyBpmSuggestion"
+                    :title="'Ustaw cel ' + bpmCenter + ' dla niepustych linii tej sekcji i tryb Strefa'"
+                  >
+                    <i class="fa-solid fa-check"></i> Zastosuj
+                  </button>
+                </template>
+                <span v-else>Ustaw tempo w metronomie, aby zobaczyć sugerowaną strefę.</span>
+                <span class="bpm-muted">Trap half-time: strefa może być za niska/wysoka — popraw ręcznie.</span>
+                <button
+                  class="chip-btn bpm-close"
+                  @mousedown.prevent
+                  @click="showBpmSuggest = false"
+                  title="Zamknij sugestię"
+                  aria-label="Zamknij sugestię"
+                >
+                  <i class="fa-solid fa-xmark"></i>
+                </button>
+              </div>
+            </transition>
           </div>
           <div class="editor-wrapper">
             <div class="sylab-container">
@@ -367,20 +427,21 @@
                 :class="{
                   'zero': count === 0 && !schemeInfo[index].section,
                   'sylab-section': schemeInfo[index].section,
-                  'sylab-mismatch': isMismatch(count, lineTargets[index]),
-                  'sylab-match': lineTargets[index] != null && !isMismatch(count, lineTargets[index]),
+                  'sylab-mismatch': targetMismatch(count, lineTargets[index]),
+                  'sylab-match': lineTargets[index] != null && !targetMismatch(count, lineTargets[index]),
+                  'sylab-neighbor-jump': neighborJumps[index] != null,
                   'current': index === cursorLine
                 }"
               >
                 <span
                   v-if="alternates[index]"
                   class="sy-alt"
-                  :class="{ 'alt-fit': lineTargets[index] != null && !isMismatch(countSyllablesInLine(alternates[index]), lineTargets[index]) }"
+                  :class="{ 'alt-fit': lineTargets[index] != null && !targetMismatch(countSyllablesInLine(alternates[index]), lineTargets[index]) }"
                   :title="'Alt: ' + alternates[index]"
                   >~{{ countSyllablesInLine(alternates[index]) }}</span
                 >
                 <span v-else class="sy-alt"></span>
-                <span class="sy-count">{{ count }}<span v-if="lineTargets[index] != null" class="sy-target">/{{ lineTargets[index] }}</span></span>
+                <span class="sy-count" :title="neighborTitle(index)">{{ count }}<span v-if="lineTargets[index] != null" class="sy-target">/{{ lineTargets[index] }}</span></span>
                 <span
                   class="sy-letter"
                   :class="{

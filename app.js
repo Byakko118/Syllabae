@@ -243,7 +243,33 @@ createApp({
     const lineTargets = ref([null]);
     const alternates = ref([null]);
     const cursorLine = ref(0);
+    const matchMode = ref("zone");
+    const zoneTolerance = ZONE_TOLERANCE;
     let restoring = false;
+
+    function setMatchMode(mode) {
+      if (MATCH_MODES.includes(mode)) matchMode.value = mode;
+    }
+
+    function targetMismatch(count, target) {
+      return isMismatch(count, target, matchMode.value);
+    }
+
+    const neighborJumps = computed(() => {
+      const all = lines.value;
+      if (matchMode.value !== "zone") return all.map(() => null);
+      const counts = syllableCounts.value;
+      return all.map((_, i) => (isNeighborJump(counts, all, i) ? neighborDelta(counts, all, i) : null));
+    });
+
+    function signedDelta(d) {
+      return (d > 0 ? "+" : "−") + Math.abs(d);
+    }
+
+    function neighborTitle(index) {
+      const d = neighborJumps.value[index];
+      return d == null ? null : "Duża różnica gęstości względem poprzedniej linii (" + signedDelta(d) + ")";
+    }
 
     watch(
       text,
@@ -277,6 +303,10 @@ createApp({
     const prevTarget = computed(() =>
       previousLineTarget(syllableCounts.value, lineTargets.value, cursorLine.value)
     );
+    const currentNeighborDelta = computed(() => {
+      const d = neighborJumps.value[cursorLine.value];
+      return d == null ? null : d;
+    });
 
     function pinTarget() {
       if (currentCount.value > 0) setTarget(cursorLine.value, currentCount.value);
@@ -354,6 +384,29 @@ createApp({
       }
       return found;
     });
+
+    const showBpmSuggest = ref(false);
+    const bpmCenter = computed(() => suggestCenterFromBpm(bpm.value));
+    const bpmSuggestTitle = computed(() =>
+      bpmCenter.value == null
+        ? "Ustaw tempo w metronomie, aby zobaczyć sugerowaną strefę"
+        : "Sugerowana strefa ~" + bpmCenter.value + " ±" + zoneTolerance + " przy " + bpm.value +
+          " BPM (planowanie, nie beat)"
+    );
+
+    function toggleBpmSuggest() {
+      showBpmSuggest.value = !showBpmSuggest.value;
+    }
+
+    function applyBpmSuggestion() {
+      const center = bpmCenter.value;
+      if (center == null) return;
+      applyDensityPreset(center);
+      matchMode.value = "zone";
+      showBpmSuggest.value = false;
+      showToast("Strefa ~" + center + " ±" + zoneTolerance + " dla tej sekcji (planowanie)");
+    }
+
     function enterApp() { playIntroSound(); showLanding.value=false; }
     
     function syncScroll() {
@@ -377,6 +430,7 @@ createApp({
           bpm: bpm.value,
           metrum: metrum.value,
           metroSoundType: metroSoundType.value,
+          matchMode: matchMode.value,
         });
         localStorage.setItem(DRAFT_KEY, JSON.stringify(draft));
         savedAt.value = draft.savedAt;
@@ -401,11 +455,12 @@ createApp({
       bpm.value = draft.bpm;
       metrum.value = draft.metrum;
       metroSoundType.value = draft.metroSoundType;
+      matchMode.value = draft.matchMode;
       savedAt.value = draft.savedAt;
     }
 
     restoreDraft();
-    watch([text, lineTargets, alternates, bpm, metrum, metroSoundType], () => {
+    watch([text, lineTargets, alternates, bpm, metrum, metroSoundType, matchMode], () => {
       clearTimeout(saveTimer);
       saveTimer = setTimeout(saveDraft, 400);
     }, { deep: true });
@@ -465,7 +520,9 @@ createApp({
     return {
       showLanding, enterApp, text, syllableCounts, schemeInfo, playTone,
       letterTitle, savedLabel, toast, copyLyrics, alternates, currentAlt, currentAltCount, saveAlternate, swapAlternate, clearAlternate, countSyllablesInLine, customDensity, applyDensityPreset, activeDensity,
-      lineTargets, cursorLine, updateCursor, currentCount, currentTarget, prevTarget, pinTarget, matchPreviousTarget, clearTarget, isMismatch,
+      lineTargets, cursorLine, updateCursor, currentCount, currentTarget, prevTarget, pinTarget, matchPreviousTarget, clearTarget,
+      matchMode, setMatchMode, zoneTolerance, targetMismatch, neighborJumps, neighborTitle, signedDelta, currentNeighborDelta,
+      showBpmSuggest, bpmCenter, bpmSuggestTitle, toggleBpmSuggest, applyBpmSuggestion,
       showMetronomePanel, toggleMetronomePanel, bpm, metrum, metroSoundType, isPlaying, togglePlay, currentBeat,
       showRhymePanel, toggleRhymePanel, rhymeInput, rhymeTab, currentRhymeList, findRhymes, insertRhyme, hasSearched, updateSelection, dictionaryCount, hasAnyResults,
       rhymeSyllables, sameSyllablesOnly, filteredOut
