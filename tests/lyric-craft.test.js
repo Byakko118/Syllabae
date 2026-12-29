@@ -279,6 +279,7 @@ test("klucz szkicu i serializacja", () => {
     metrum: 3,
     metroSoundType: "rock",
     matchMode: "zone",
+    openingGoal: null,
     savedAt: 1700000000000,
   });
 });
@@ -418,4 +419,133 @@ test("rym składany: indeksy partnerów uwzględniają przesunięcie po sekcji",
   const out = analyzeScheme(["[Zwrotka]", "nie wiem po co mi", "lecą w górze sokoli"]);
   assert.deepEqual(out[1].multiWith, [2]);
   assert.deepEqual(out[2].multiWith, [1]);
+});
+
+test("sylaby: au/eu rozdzielone na granicy przedrostka i w -eum/-eusz", () => {
+  const expected = {
+    nieustanny: 4, nieufny: 3, nieuwaga: 4, nieuk: 2, nieuszkodzony: 5, przeuroczy: 4,
+    muzeum: 3, liceum: 3, mauzoleum: 4, jubileusz: 4, tadeusz: 3, kreuje: 3,
+    nauka: 3, nauczyciel: 4, nienaukowe: 5, zaufanie: 4, zaułek: 3, niezauważony: 6,
+  };
+  for (const [w, n] of Object.entries(expected)) assert.equal(countSyllablesInWord(w), n, w);
+});
+
+test("sylaby: prawdziwe dyftongi au/eu to nadal jedna sylaba", () => {
+  const expected = {
+    auto: 2, pauza: 2, laur: 1, europa: 3, dinozaur: 3, astronauta: 4, nautilus: 3,
+    inauguracja: 5, terapeuta: 4, feudalny: 3, klaun: 1, nieautentyczny: 5,
+  };
+  for (const [w, n] of Object.entries(expected)) assert.equal(countSyllablesInWord(w), n, w);
+});
+
+test("znaczniki sekcji: Hook, Verse, Chorus i polskie odpowiedniki", () => {
+  for (const l of ["[Hook]", "[Verse 2]", "[Chorus]", "[Prechorus]", "[Przedrefren]", "[Mostek]"]) {
+    assert.equal(isSectionLine(l), true, l);
+    assert.equal(countSyllablesInLine(l), 0, l);
+  }
+});
+
+const { planRhymeInsert } = require("../lyric-core.js");
+const applyInsert = (t, s, e, rhyme, source) => {
+  const p = planRhymeInsert(t, s, e, rhyme, source);
+  return t.slice(0, p.start) + p.insert + t.slice(p.end);
+};
+
+test("wstawianie rymu: szukane słowo zostaje, rym idzie do nowej linii", () => {
+  assert.equal(applyInsert("przez miasto\ndalej", 6, 12, "ciasto", "miasto"), "przez miasto\nciasto\ndalej");
+  assert.equal(applyInsert("Miasto", 0, 6, "ciasto", "miasto"), "Miasto\nciasto");
+  assert.equal(applyInsert("miasto nocą", 0, 7, "ciasto", "miasto"), "miasto nocą\nciasto");
+  assert.equal(applyInsert("miasto \nx", 0, 7, "ciasto", "miasto"), "miasto \nciasto\nx");
+});
+
+test("wstawianie rymu: przy kursorze, bez sklejania słów", () => {
+  assert.equal(applyInsert("dobre", 5, 5, "ciasto", "miasto"), "dobre ciasto");
+  assert.equal(applyInsert("dobre ", 6, 6, "ciasto", "miasto"), "dobre ciasto");
+  assert.equal(applyInsert("a\n", 2, 2, "ciasto", "miasto"), "a\nciasto");
+  assert.equal(applyInsert("dobre jutro", 6, 6, "ciasto", "miasto"), "dobre ciasto jutro");
+  assert.equal(applyInsert("dobre coś tam", 6, 13, "ciasto", "miasto"), "dobre ciasto");
+});
+
+const { restoreSwappedAlternates } = require("../lyric-core.js");
+
+test("cofnięcie zamiany: wariant wraca, ponowienie znów go odwraca", () => {
+  const swaps = [["druga", "pierwsza"]];
+  assert.deepEqual(restoreSwappedAlternates([null, "druga"], ["a", "pierwsza"], ["a", "druga"], swaps), [null, "pierwsza"]);
+  assert.deepEqual(restoreSwappedAlternates([null, "pierwsza"], ["a", "druga"], ["a", "pierwsza"], swaps), [null, "druga"]);
+});
+
+test("cofnięcie zamiany: linia, która przed zamianą była pusta", () => {
+  const swaps = [["", "pierwsza"]];
+  assert.deepEqual(restoreSwappedAlternates([null], ["pierwsza"], [""], swaps), ["pierwsza"]);
+  assert.deepEqual(restoreSwappedAlternates(["pierwsza"], [""], ["pierwsza"], swaps), [null]);
+  assert.deepEqual(restoreSwappedAlternates([null], ["coś innego"], [""], swaps), [null]);
+});
+
+test("cofnięcie zwykłego pisania nie rusza wariantów", () => {
+  const swaps = [["druga", "pierwsza"]];
+  assert.deepEqual(restoreSwappedAlternates(["abc"], ["abcd"], ["abc"], swaps), ["abc"]);
+  assert.deepEqual(restoreSwappedAlternates(["druga", null], ["druga", "xy"], ["druga", "x"], swaps), ["druga", null]);
+});
+
+const { sectionGoal, setSectionGoal, inheritGoals } = require("../lyric-core.js");
+
+// Symuluje pisanie: kolejne stany tekstu przechodzą przez remap + dziedziczenie.
+const typeThrough = (states, targets, openingGoal) => {
+  let t = targets;
+  for (let i = 1; i < states.length; i++) {
+    const a = states[i - 1].split("\n");
+    const b = states[i].split("\n");
+    t = inheritGoals(remapByLine(t, a, b), a, b, openingGoal);
+  }
+  return t;
+};
+
+test("cel ustawiony na pustej kartce obejmuje później napisane linie", () => {
+  const set = setSectionGoal([""], [null], 0, 8, null);
+  assert.equal(set.openingGoal, 8);
+  const t = typeThrough(["", "i", "idę", "idę\n", "idę\nn", "idę\nnoc"], set.targets, set.openingGoal);
+  assert.deepEqual(t, [8, 8]);
+});
+
+test("cel sekcji nie wpływa na inne sekcje, a nowa linia bierze cel swojej", () => {
+  const lines = ["[Zwrotka]", "a", "[Refren]", "b"];
+  let s = setSectionGoal(lines, [null, null, null, null], 1, 12, null);
+  s = setSectionGoal(lines, s.targets, 3, 8, s.openingGoal);
+  assert.deepEqual(s.targets, [12, 12, 8, 8]);
+  assert.equal(s.openingGoal, null);
+  assert.equal(sectionGoal(lines, s.targets, 1, null), 12);
+  const t = typeThrough([lines.join("\n"), "[Zwrotka]\na\nc\n[Refren]\nb"], s.targets, null);
+  assert.deepEqual(t, [12, 12, 12, 8, 8]);
+});
+
+test("nowa sekcja przejmuje cel poprzedniej, pisana i wklejona", () => {
+  assert.deepEqual(typeThrough(["a", "a\n", "a\n[", "a\n[Refren]", "a\n[Refren]\nb"], [8], 8), [8, 8, 8]);
+  assert.deepEqual(typeThrough(["a", "a\n[Refren]\nb"], [8], 8), [8, 8, 8]);
+});
+
+test("bez celu: nowe linie zostają bez celu, zdjęty cel linii nie wraca przy edycji", () => {
+  assert.deepEqual(typeThrough(["a", "a\nb"], [null], null), [null, null]);
+  assert.deepEqual(typeThrough(["a\nb", "a\nbc"], [8, null], 8), [8, null]);
+  const cleared = setSectionGoal(["[Refren]", "a"], [8, 8], 1, null, null);
+  assert.deepEqual(cleared.targets, [null, null]);
+});
+
+test("starszy szkic bez zapisanego celu: liczy się wspólny cel co najmniej dwóch linii", () => {
+  assert.equal(sectionGoal(["a", "b"], [12, 12], 0, null), 12);
+  assert.equal(sectionGoal(["a", "b"], [12, 10], 0, null), null);
+  assert.equal(sectionGoal(["a", ""], [12, null], 0, null), null);
+});
+
+test("szkic zapamiętuje cel początku tekstu", () => {
+  const raw = JSON.stringify(buildDraft({ text: "", lineTargets: [null], openingGoal: 8 }, 1));
+  assert.equal(parseDraft(raw).openingGoal, 8);
+  assert.equal(parseDraft('{"text":"a"}').openingGoal, null);
+  assert.equal(parseDraft('{"text":"a","openingGoal":"x"}').openingGoal, null);
+});
+
+const { rhymeLetters } = require("../lyric-core.js");
+
+test("litery w rynnie: tylko rymujące się linie, po kolei, od nowa w sekcji", () => {
+  const lines = ["okno", "miasto", "kwiat", "ciasto", "świat", "", "[Refren]", "sam", "czas", "nas"];
+  assert.deepEqual(rhymeLetters(analyzeScheme(lines)), ["", "A", "B", "A", "B", "", "", "", "A", "A"]);
 });
