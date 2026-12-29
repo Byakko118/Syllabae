@@ -162,6 +162,48 @@
     });
   }
 
+  const RHYME_LOOKBACK = 4;
+
+  // Słowa z końców wcześniejszych linii tej strofy, które nie mają jeszcze pary, najbliższe najpierw.
+  // Bieżąca linia nie liczy się jako para, więc lista nie skacze, gdy ją piszesz.
+  // started: czy w strofie jest już jakaś linia przed bieżącą.
+  function rhymeCandidates(lines, index) {
+    const isBreak = (i) => lines[i].trim() === "" || isSectionLine(lines[i]);
+    if (index >= lines.length || isSectionLine(lines[index])) return { words: [], started: false };
+    let start = index;
+    while (start > 0 && !isBreak(start - 1)) start--;
+    let end = index + 1;
+    while (end < lines.length && !isBreak(end)) end++;
+
+    const block = [];
+    for (let i = start; i < end; i++) {
+      const word = i === index ? null : lastWord(lines[i]);
+      if (word) block.push({ i, word, ...rhymeCore.getRhymeProfile(word) });
+    }
+    // Jedna wspólna samogłoska to za mało na asonans: "czas" i "kwiat" to nie para.
+    const isLoose = (a, b) => a.loose === b.loose && a.loose.indexOf("_") > 1;
+    const words = [];
+    for (const line of block.filter((o) => o.i < index).slice(-RHYME_LOOKBACK).reverse()) {
+      const paired = block.some((o) => o !== line && (o.deep === line.deep || isLoose(o, line)));
+      if (!paired) words.push(line.word);
+    }
+    return { words, started: block.some((o) => o.i < index) };
+  }
+
+  // Obelg wobec grup ludzi nie podsuwamy sami z siebie. Wyszukiwarka nadal zna cały słownik.
+  const NOT_SUGGESTED_RE = /^(pedera[sś]|peda[lł]([^ei]|$)|pedale$|peda[lł]e[mk]|ciot(a|y|o|ą|ę|om|ami|ach)$|cwel|czarnuch|asfaltuch|żydek|żydk|żydzisk|brudas|kacap|szwab|ciapat|downi?(em|ie|y|ów|a)?$|lesb[aiy]$)/;
+
+  // Z grup wyszukiwarki krótka lista: najpierw szlachetne, gramatyczne na końcu, bez słów już użytych.
+  function pickRhymes(groups, used, limit) {
+    const rank = (name) => (name.startsWith("⭐") ? 0 : name === "rym gramatyczny" ? 2 : 1);
+    const names = Object.keys(groups || {}).sort((a, b) => rank(a) - rank(b));
+    const out = new Set();
+    for (const name of names) {
+      for (const word of groups[name]) if (!used.has(word) && !NOT_SUGGESTED_RE.test(word)) out.add(word);
+    }
+    return [...out].slice(0, limit);
+  }
+
   function computeSchemeLetters(lines) {
     return analyzeScheme(lines).map((o) => o.letter);
   }
@@ -440,6 +482,8 @@
     assignLetters,
     analyzeScheme,
     rhymeLetters,
+    rhymeCandidates,
+    pickRhymes,
     computeSchemeLetters,
     countSyllablesInWord,
     countSyllablesInLine,

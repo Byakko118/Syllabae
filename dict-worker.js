@@ -41,7 +41,7 @@ self.onmessage = async (e) => {
   if (type === "LOAD") {
     await loadDictionary(payload.url);
   } else if (type === "FIND") {
-    findRhymes(payload.word, payload.syllables);
+    findRhymes(payload.word, payload.syllables, payload.tag);
   }
 };
 
@@ -131,10 +131,11 @@ function pushCapped(bucket, key, word, limit) {
   if (bucket[key].length < limit) bucket[key].push(word);
 }
 
-function findRhymes(rawTarget, syllables) {
+// tag wraca razem z wynikami, żeby było wiadomo, które zapytanie to odpowiedź
+function findRhymes(rawTarget, syllables, tag) {
   const target = rawTarget.toLowerCase().trim().replace(/[^a-zqcąęćłńóśźż]/g, "");
   if (!target) {
-    self.postMessage({ type: "RESULTS", results: null });
+    self.postMessage({ type: "RESULTS", tag, results: null });
     return;
   }
   const targetProfile = getRhymeProfile(target);
@@ -182,5 +183,5 @@ function findRhymes(rawTarget, syllables) {
   if (deepResults["⭐ Rymy Szlachetne"].length === 0) delete deepResults["⭐ Rymy Szlachetne"];
   if (deepResults["rym gramatyczny"].length === 0) delete deepResults["rym gramatyczny"];
 
-  self.postMessage({ type: "RESULTS", results: { deep: deepResults, loose: looseResults } });
+  self.postMessage({ type: "RESULTS", tag, results: { deep: deepResults, loose: looseResults } });
 }

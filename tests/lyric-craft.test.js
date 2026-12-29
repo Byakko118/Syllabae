@@ -549,3 +549,44 @@ test("litery w rynnie: tylko rymujące się linie, po kolei, od nowa w sekcji", 
   const lines = ["okno", "miasto", "kwiat", "ciasto", "świat", "", "[Refren]", "sam", "czas", "nas"];
   assert.deepEqual(rhymeLetters(analyzeScheme(lines)), ["", "A", "B", "A", "B", "", "", "", "A", "A"]);
 });
+
+const { rhymeCandidates, pickRhymes } = require("../lyric-core.js");
+const candidates = (text, index) => rhymeCandidates(text.split("\n"), index).words;
+
+test("podpowiedzi: linia bez pary, najbliższa najpierw", () => {
+  assert.deepEqual(candidates("idę przez miasto\n", 1), ["miasto"]);
+  assert.deepEqual(candidates("idę przez miasto\nliczę czas\n", 2), ["czas", "miasto"]);
+  assert.deepEqual(candidates("idę przez miasto\nliczę czas\njem ciasto\n", 3), ["czas"]);
+});
+
+test("podpowiedzi: gotowe pary, także luźne, już nie czekają", () => {
+  assert.deepEqual(rhymeCandidates(["czas", "nas", ""], 2), { words: [], started: true });
+  assert.deepEqual(rhymeCandidates(["miasto", "jasno", ""], 2), { words: [], started: true });
+  assert.deepEqual(candidates("czas\nkwiat\n", 2), ["kwiat", "czas"]);
+});
+
+test("podpowiedzi: bieżąca linia nie zmienia listy, linie pod spodem się liczą", () => {
+  assert.deepEqual(candidates("miasto\nciasto", 1), ["miasto"]);
+  assert.deepEqual(candidates("miasto\n\nciasto", 1), []);
+  assert.deepEqual(candidates("miasto\nx\nciasto", 1), []);
+});
+
+test("podpowiedzi: pusta linia i sekcja zaczynają od nowa", () => {
+  assert.deepEqual(rhymeCandidates(["miasto", "", "a"], 2), { words: [], started: false });
+  assert.deepEqual(rhymeCandidates(["miasto", "[Refren]", ""], 2), { words: [], started: false });
+  assert.deepEqual(rhymeCandidates(["miasto", "[Refren]"], 1), { words: [], started: false });
+  assert.deepEqual(rhymeCandidates([""], 0), { words: [], started: false });
+  assert.deepEqual(rhymeCandidates(["a"], 5), { words: [], started: false });
+});
+
+test("pickRhymes: kolejność grup, bez powtórek i słów użytych, z limitem", () => {
+  const groups = { "rym gramatyczny": ["g"], "⭐ Rymy Szlachetne": ["s1", "s2"], czasownik: ["c", "s1"] };
+  assert.deepEqual(pickRhymes(groups, new Set(["s2"]), 10), ["s1", "c", "g"]);
+  assert.deepEqual(pickRhymes(groups, new Set(), 2), ["s1", "s2"]);
+  assert.deepEqual(pickRhymes(null, new Set(), 5), []);
+});
+
+test("pickRhymes: obelgi nie są podsuwane, zwykłe podobne słowa zostają", () => {
+  const groups = { rzeczownik: ["pederasto", "ciasto", "pedał", "pedałek", "ciotka", "pedagog", "żyd"] };
+  assert.deepEqual(pickRhymes(groups, new Set(), 10), ["ciasto", "ciotka", "pedagog", "żyd"]);
+});

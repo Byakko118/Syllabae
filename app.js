@@ -71,9 +71,11 @@ createApp({
         return;
       }
       dictWorker.onmessage = (e) => {
-        const { type, count, results } = e.data;
+        const { type, count, results, tag } = e.data;
         if (type === "READY") {
           dictionaryCount.value = count;
+        } else if (type === "RESULTS" && tag) {
+          if (tag === suggestTag) suggestRaw.value = results || { deep: {}, loose: {} };
         } else if (type === "RESULTS") {
           rhymeResultsRaw.value = results || { deep: {}, loose: {} };
           const hasDeep = Object.keys(filteredResults.value.deep).length > 0;
@@ -145,11 +147,12 @@ createApp({
       }
     }
 
-    function insertRhyme(word) {
+    function insertRhyme(word, source = searchedWord.value) {
       const el = document.getElementById("text-editor");
       if (!el) return;
-      const plan = planRhymeInsert(el.value, el.selectionStart, el.selectionEnd, word, searchedWord.value);
+      const plan = planRhymeInsert(el.value, el.selectionStart, el.selectionEnd, word, source);
       replaceRange(el, plan.start, plan.end, plan.insert);
+      updateCursor({ target: el });
     }
 
     // execCommand, bo podmiana value psuje historię Ctrl+Z
@@ -518,6 +521,95 @@ createApp({
       return rhyme && rhyme.status !== "ok" ? rhyme.word : null;
     });
 
+    // --- Podpowiedzi rymów podczas pisania ---
+    const SUGGEST_KEY = "syllabae.suggest.v1";
+    const suggestOn = ref(true);
+    try { suggestOn.value = localStorage.getItem(SUGGEST_KEY) !== "off"; } catch (err) {}
+    watch(suggestOn, (on) => {
+      try { localStorage.setItem(SUGGEST_KEY, on ? "on" : "off"); } catch (err) {}
+    });
+
+    // Haiku się nie rymuje, więc panel tylko by przeszkadzał.
+    const showSuggest = computed(() => suggestOn.value && !(isPoem.value && form.value === "haiku"));
+
+    // W wierszu z układem wiadomo, z czym rymować. W innym razie: wcześniejsze linie bez pary.
+    const suggestFor = computed(() => {
+      const item = nextPoemLine.value;
+      if (item?.slot) {
+        const { word } = poemPreview.value.rhyme;
+        return { words: word ? [word] : [], message: "Ta linia zaczyna nowy rym." };
+      }
+      if (item?.extra) return { words: [], message: "Ta forma jest już pełna." };
+      const { words, started } = rhymeCandidates(lines.value, cursorLine.value);
+      const message = started
+        ? "Poprzednie linie mają już parę. Czas na nowy rym."
+        : "Napisz linię, a przy następnej pojawią się tu rymy.";
+      return { words, message };
+    });
+
+    const suggestPick = ref(null);
+    const suggestWord = computed(() => {
+      const { words } = suggestFor.value;
+      return words.includes(suggestPick.value) ? suggestPick.value : words[0] || null;
+    });
+
+    const suggestRaw = ref({ deep: {}, loose: {} });
+    let suggestCount = 0;
+    let suggestTag = "";
+
+    // dictionaryCount: słownik doczytuje się w tle, po nim pytamy jeszcze raz
+    watch([suggestWord, dictionaryCount, showSuggest], ([word, , on]) => {
+      suggestTag = "suggest-" + ++suggestCount;
+      suggestRaw.value = { deep: {}, loose: {} };
+      if (on && word && dictWorker) {
+        dictWorker.postMessage({ type: "FIND", payload: { word, syllables: 0, tag: suggestTag } });
+      }
+    });
+
+    const suggestions = computed(() => {
+      const used = new Set(lines.value.filter((_, i) => i !== cursorLine.value).map(lastWord));
+      const deep = pickRhymes(suggestRaw.value.deep, used, 14);
+      return { deep, loose: pickRhymes(suggestRaw.value.loose, used, deep.length < 6 ? 14 : 8) };
+    });
+
+    // Czy linia z tym słowem na końcu trafi w cel. Ostatnio wstawiona podpowiedź się nie liczy, bo ją podmienimy.
+    function suggestionFits(word) {
+      const i = cursorLine.value;
+      const target = isPoem.value ? nextPoemLine.value?.target : lineTargets.value[i] ?? goal.value;
+      if (target == null) return false;
+      const line = lines.value[i] || "";
+      const base = lastSuggestion.value && line.endsWith(lastSuggestion.value.word)
+        ? line.slice(0, -lastSuggestion.value.word.length)
+        : line;
+      const total = countSyllablesInLine(base) + countSyllablesInWord(word);
+      return isPoem.value
+        ? !isMismatch(total, target, "zone", nextPoemLine.value.tolerance)
+        : !isMismatch(total, target, matchMode.value);
+    }
+
+    // Kolejne kliknięcie podmienia poprzednią podpowiedź, żeby dało się przymierzać rymy.
+    const lastSuggestion = ref(null);
+    watch([text, cursorLine], () => {
+      const last = lastSuggestion.value;
+      if (last && (last.text !== text.value || last.line !== cursorLine.value)) lastSuggestion.value = null;
+    });
+
+    function insertSuggestion(word) {
+      const el = document.getElementById("text-editor");
+      if (!el) return;
+      const last = lastSuggestion.value;
+      if (last && el.value === last.text && el.selectionStart === last.end && el.selectionEnd === last.end) {
+        replaceRange(el, last.end - last.word.length, last.end, word);
+        updateCursor({ target: el });
+      } else {
+        insertRhyme(word, suggestWord.value);
+      }
+      const end = el.selectionStart;
+      const wordEnd = el.value.slice(0, end).trimEnd().length;
+      lastSuggestion.value = { word, end: wordEnd, text: el.value, line: cursorLine.value };
+      if (end !== wordEnd) lastSuggestion.value = null;
+    }
+
     function openRhymesFor(word) {
       showRhymePanel.value = true;
       showMetronomePanel.value = false;
@@ -882,6 +974,7 @@ createApp({
       startStep, texts, confirmDelete, START_GOALS, startNew, openText, goHome, deleteText, textLabel, textMeta,
       mode, title, form, scheme, isPoem, FORMS, SCHEMES, setMode, setForm, setScheme, formLabel, addSection, caesuraAt, wantedRhyme, openRhymesFor,
       letterFor, letterClass, showsCount,
+      suggestOn, showSuggest, suggestFor, suggestWord, suggestPick, suggestions, suggestionFits, insertSuggestion,
       showLanding, text, lines, lineRows, mirror, syllableCounts, schemeInfo, playTone,
       letterTitle, savedLabel, toast, copyLyrics, alternates, currentAlt, currentAltCount, saveAlternate, swapAlternate, clearAlternate, countSyllablesInLine,
       lineTargets, cursorLine, updateCursor, noteInputType, currentCount, currentTarget, prevTarget, pinTarget, matchPreviousTarget, clearTarget,
