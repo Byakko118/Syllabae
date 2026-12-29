@@ -1184,10 +1184,168 @@ select {
   color: var(--warn);
 }
 
+.writing-area {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  gap: 12px;
+}
+
+.suggest {
+  position: relative;
+  width: 230px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 16px;
+  overflow-y: auto;
+  background: var(--gutter);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.suggest-for {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 8px;
+  padding-right: 24px;
+}
+.suggest-label {
+  font-size: 0.85rem;
+  color: var(--soft);
+}
+.suggest-heading {
+  width: 100%;
+}
+.suggest-source {
+  padding: 0;
+  background: none;
+  border: none;
+  color: var(--soft);
+  font-family: var(--write-font);
+  font-size: 1rem;
+  cursor: pointer;
+}
+.suggest-source:hover {
+  color: var(--ink);
+}
+.suggest-source.active {
+  color: var(--accent);
+}
+.suggest-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.suggest .rhyme-tag {
+  color: var(--ink);
+}
+.suggest .rhyme-tag.fits {
+  border-color: var(--ok);
+}
+.suggest .rhyme-tag:hover {
+  color: var(--on-accent);
+}
+.suggest-more {
+  align-self: flex-start;
+  padding: 0;
+  background: none;
+  border: none;
+  color: var(--accent);
+  font-size: 0.85rem;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.suggest-message {
+  margin: 0;
+  padding-right: 24px;
+  font-size: 0.9rem;
+  line-height: 1.5;
+  color: var(--soft);
+}
+.suggest-hide {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 30px;
+  height: 30px;
+  background: none;
+  border: none;
+  border-radius: 6px;
+  color: var(--soft);
+  cursor: pointer;
+}
+.suggest-hide:hover {
+  background: var(--fill);
+  color: var(--ink);
+}
+
+/* Wąski ekran: panel staje się jednym przewijanym paskiem o stałej wysokości, żeby tekst nie skakał. */
+@media (max-width: 1000px) {
+  .writing-area {
+    flex-direction: column;
+    gap: 8px;
+  }
+  .suggest {
+    width: 100%;
+    height: 50px;
+    flex-direction: row;
+    align-items: center;
+    gap: 8px;
+    padding: 0 0 0 12px;
+    overflow: auto hidden;
+    scrollbar-width: none;
+  }
+  .suggest-for,
+  .suggest-group {
+    flex-wrap: nowrap;
+    flex-shrink: 0;
+    padding: 0;
+  }
+  .suggest .rhyme-tag {
+    padding: 8px 12px;
+    white-space: nowrap;
+  }
+  .suggest .rhyme-tag.loose {
+    border-style: dashed;
+  }
+  .suggest .rhyme-tag.loose:not(.fits) {
+    border-color: var(--line);
+  }
+  .suggest-heading {
+    display: none;
+  }
+  .suggest-more {
+    flex-shrink: 0;
+    align-self: center;
+  }
+  .suggest-message {
+    flex: 1;
+    padding: 0;
+    font-size: 0.85rem;
+    line-height: 1.3;
+  }
+  .suggest-hide {
+    position: sticky;
+    top: auto;
+    right: 0;
+    flex-shrink: 0;
+    width: 44px;
+    height: 48px;
+    margin-left: auto;
+    background: var(--gutter);
+    border-radius: 0;
+  }
+}
+
 .editor-wrapper {
   position: relative;
   display: flex;
   flex: 1;
+  min-width: 0;
+  min-height: 0;
   background-color: var(--page);
   border: 1px solid var(--line);
   border-radius: 8px;

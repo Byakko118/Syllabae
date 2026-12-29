@@ -123,4 +123,13 @@ Ekran startowy pyta "Co piszesz?", zadaje jedno pytanie i otwiera edytor. Tryb m
 * Znaczniki sekcji mają delikatne tło, więc strukturę widać na pierwszy rzut oka.
 * Animacje wyłączają się, gdy system prosi o ograniczenie ruchu.
 
+### **Podpowiedzi rymów podczas pisania (v2.1)**
+
+* Panel obok tekstu (na telefonie pasek pod nim) sam pokazuje rymy do wcześniejszej linii tej strofy, która nie ma jeszcze pary. Jeśli czeka kilka linii, można wybrać, do której.
+* W wierszu z układem rymów panel trzyma się układu. Przy haiku znika.
+* Kliknięcie wstawia słowo przy kursorze, a kolejne kliknięcie podmienia je na następne, więc rymy da się przymierzać.
+* Zielona ramka = z tym słowem linia trafia w cel sylab.
+* Panel można ukryć krzyżykiem, a włączyć z powrotem w wyszukiwarce rymów.
+* Panel nie podsuwa obelg wobec grup ludzi. Wyszukiwarka nadal zna cały słownik.
+
 Testy: `node --test tests/*.test.js`.

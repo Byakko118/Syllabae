@@ -107,7 +107,7 @@
           </div>
 
           <footer class="landing-footer">
-            Projekt zaliczeniowy • Alan Goźliński • v2.0
+            Projekt zaliczeniowy • Alan Goźliński • v2.1
           </footer>
         </div>
       </transition>
@@ -193,6 +193,11 @@
                         <span>tylko {{ rhymeSyllables }}-sylabowe</span>
                       </label>
                     </div>
+
+                    <label class="syl-toggle">
+                      <input type="checkbox" v-model="suggestOn" />
+                      <span>Podpowiadaj rymy podczas pisania</span>
+                    </label>
 
                     <div class="rhyme-results-container">
                       <div v-if="hasAnyResults" class="rhyme-groups">
@@ -463,11 +468,12 @@
             <div class="line-status">
               Linia {{ cursorLine + 1 }}<template v-if="currentCount > 0">: <b>{{ currentCount }}</b> syl.</template>
               <span v-if="lineHint" class="line-hint" :class="hintState">{{ lineHint }}</span>
-              <button v-if="wantedRhyme" class="rhyme-link" @mousedown.prevent @click="openRhymesFor(wantedRhyme)">
+              <button v-if="wantedRhyme && !showSuggest" class="rhyme-link" @mousedown.prevent @click="openRhymesFor(wantedRhyme)">
                 rym do „{{ wantedRhyme }}”
               </button>
             </div>
           </div>
+          <div class="writing-area">
           <div class="editor-wrapper" @input.capture="noteInputType">
             <div class="sylab-container">
               <div
@@ -555,6 +561,46 @@
                 </button>
               </div>
             </transition>
+          </div>
+          <aside v-if="showSuggest" class="suggest" aria-label="Podpowiedzi rymów">
+            <template v-if="suggestWord">
+              <div class="suggest-for">
+                <span class="suggest-label">Rymy do</span>
+                <button
+                  v-for="word in suggestFor.words"
+                  :key="word"
+                  class="suggest-source"
+                  :class="{ active: word === suggestWord }"
+                  :aria-pressed="word === suggestWord"
+                  @mousedown.prevent
+                  @click="suggestPick = word"
+                >
+                  „{{ word }}”
+                </button>
+              </div>
+              <template v-for="[name, words] in [['Dokładne', suggestions.deep], ['Luźne', suggestions.loose]]" :key="name">
+                <div v-if="words.length" class="suggest-group">
+                  <div class="suggest-label suggest-heading">{{ name }}</div>
+                  <button
+                    v-for="word in words"
+                    :key="word"
+                    class="rhyme-tag"
+                    :class="{ fits: suggestionFits(word), loose: name === 'Luźne' }"
+                    :title="suggestionFits(word) ? 'Z tym słowem linia trafia w cel' : null"
+                    @mousedown.prevent
+                    @click="insertSuggestion(word)"
+                  >
+                    {{ word }}
+                  </button>
+                </div>
+              </template>
+              <button class="suggest-more" @mousedown.prevent @click="openRhymesFor(suggestWord)">Więcej rymów</button>
+            </template>
+            <p v-else class="suggest-message">{{ suggestFor.message }}</p>
+            <button class="suggest-hide" title="Ukryj podpowiedzi" aria-label="Ukryj podpowiedzi rymów" @mousedown.prevent @click="suggestOn = false">
+              <i class="fa-solid fa-xmark"></i>
+            </button>
+          </aside>
           </div>
         </main>
       </transition>
