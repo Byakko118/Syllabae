@@ -2,6 +2,10 @@
   const rhymeCore =
     typeof module !== "undefined" && module.exports ? require("./rhyme-core.js") : root;
 
+  // "au"/"eu" to zwykle jedna sylaba (auto, dinozaur), ale na granicy przedrostka
+  // i w końcówkach -eum/-eusz samogłoski czyta się osobno (nie-ufny, muze-um, Tade-usz).
+  const HIATUS_RE = /^(?:nie)?(?:nau(?!t)|zau)|nau(?=k|cz)|pozau|^nieu|przeu|kreu(?=j)|eusz|eum$/g;
+
   function countSyllablesInWord(rawWord) {
     const word = String(rawWord).toLowerCase().replace(/[^a-zqcąęćłńóśźż]/g, "");
     if (!word) return 0;
@@ -13,12 +17,13 @@
     const auEuMatches = word.match(/[ae]u/g);
     if (auEuMatches) {
       score -= auEuMatches.length;
-      if (word.startsWith("nau") || word.startsWith("zau")) score += 1;
+      score += (word.match(HIATUS_RE) || []).length;
     }
     return Math.max(score, 1);
   }
 
-  const SECTION_RE = /^\s*\[(Zwrotka|Refren|Bridge|Pre-chorus|Outro|Intro).*\]\s*$/i;
+  const SECTION_RE =
+    /^\s*\[(Zwrotka|Refren|Bridge|Mostek|Pre-?chorus|Przedrefren|Outro|Intro|Hook|Verse|Chorus).*\]\s*$/i;
 
   function isSectionLine(line) {
     return SECTION_RE.test(line || "");
@@ -146,6 +151,17 @@
     return out;
   }
 
+  // Litery tylko dla linii, które się z czymś rymują, po kolei od A w każdej sekcji.
+  function rhymeLetters(info) {
+    let seen = new Map();
+    return info.map((o) => {
+      if (o.section) seen = new Map();
+      if (o.section || !o.rhymed) return "";
+      if (!seen.has(o.letter)) seen.set(o.letter, letterName(seen.size));
+      return seen.get(o.letter);
+    });
+  }
+
   function computeSchemeLetters(lines) {
     return analyzeScheme(lines).map((o) => o.letter);
   }
@@ -209,6 +225,57 @@
     return old.slice(0, prefix).concat(newMid, old.slice(old.length - suffix));
   }
 
+  // Ile linii na początku i na końcu zostało bez zmian.
+  function changedRange(prevLines, nextLines) {
+    const max = Math.min(prevLines.length, nextLines.length);
+    let first = 0;
+    while (first < max && prevLines[first] === nextLines[first]) first++;
+    let tail = 0;
+    while (
+      tail < max - first &&
+      prevLines[prevLines.length - 1 - tail] === nextLines[nextLines.length - 1 - tail]
+    ) tail++;
+    return { first, tail };
+  }
+
+  // Ctrl+Z / Ctrl+Y po "Zamień" cofa tylko tekst, więc wariant alternatywny trzeba odwrócić osobno.
+  // swaps: pary [linia przed, linia po]. Ruszamy tylko linie zmienione przez to cofnięcie.
+  function restoreSwappedAlternates(alternates, prevLines, nextLines, swaps) {
+    const { first, tail } = changedRange(prevLines, nextLines);
+    return alternates.map((alt, i) => {
+      if (i < first || i >= nextLines.length - tail) return alt;
+      const line = nextLines[i];
+      for (let k = swaps.length - 1; k >= 0; k--) {
+        const [before, after] = swaps[k];
+        // zamiana z pustą linią nie zostawiła wariantu
+        if (before.trim() === "" && line === before && alt === null) {
+          if ((prevLines[i] || "").startsWith(after)) return after;
+          continue;
+        }
+        if (alt !== line) continue;
+        const other = line === before ? after : line === after ? before : null;
+        if (other !== null) return other.trim() === "" ? null : other;
+      }
+      return alt;
+    });
+  }
+
+  // Gdzie wstawić rym. Zaznaczone słowo, do którego szukamy rymu, zostaje nietknięte:
+  // rym trafia wtedy do nowej linii pod spodem. W innym razie wchodzi w miejsce kursora.
+  function planRhymeInsert(text, start, end, rhyme, sourceWord) {
+    const norm = (s) => String(s || "").trim().toLowerCase();
+    const selected = norm(text.slice(start, end));
+    if (selected && selected === norm(sourceWord)) {
+      const wordEnd = start + text.slice(start, end).trimEnd().length;
+      const nl = text.indexOf("\n", wordEnd);
+      const lineEnd = nl === -1 ? text.length : nl;
+      return { start: lineEnd, end: lineEnd, insert: "\n" + rhyme };
+    }
+    const before = start > 0 && /[^\s([{"„-]/.test(text[start - 1]) ? " " : "";
+    const after = /[\p{L}\p{N}]/u.test(text[end] || "") ? " " : "";
+    return { start, end, insert: before + rhyme + after };
+  }
+
   function previousLineTarget(counts, targets, index) {
     for (let i = index - 1; i >= 0; i--) {
       if (counts[i] > 0) return targets[i] != null ? targets[i] : counts[i];
@@ -228,6 +295,7 @@
       metrum: state.metrum,
       metroSoundType: state.metroSoundType,
       matchMode: MATCH_MODES.includes(state.matchMode) ? state.matchMode : "zone",
+      openingGoal: state.openingGoal === undefined ? null : state.openingGoal,
       savedAt: now === undefined ? Date.now() : now,
     };
   }
@@ -246,6 +314,10 @@
     } catch (e) {
       return null;
     }
+    return normalizeDraft(data);
+  }
+
+  function normalizeDraft(data) {
     if (!data || typeof data !== "object" || Array.isArray(data) || typeof data.text !== "string") {
       return null;
     }
@@ -265,6 +337,7 @@
       metrum: clampInt(data.metrum, 1, 12, 4),
       metroSoundType: SOUND_TYPES.includes(data.metroSoundType) ? data.metroSoundType : "classic",
       matchMode: MATCH_MODES.includes(data.matchMode) ? data.matchMode : "zone",
+      openingGoal: Number.isInteger(data.openingGoal) && data.openingGoal > 0 ? data.openingGoal : null,
       savedAt: Number.isFinite(data.savedAt) ? data.savedAt : null,
     };
   }
@@ -297,13 +370,60 @@
     });
   }
 
+  // Cel sekcji trzymamy przy jej znaczniku ([Refren]), więc wędruje razem z nim.
+  // Tekst przed pierwszym znacznikiem nie ma takiej linii - jego cel to openingGoal.
+  // Bez zapisanego celu (starsze szkice) liczy się cel wspólny dla wszystkich linii sekcji.
+  function sectionGoal(lines, targets, index, openingGoal, skip) {
+    const { start, end } = sectionRange(lines, index);
+    const own = start > 0 ? targets[start - 1] : openingGoal;
+    if (own !== null && own !== undefined) return own;
+    let common = null;
+    let seen = 0;
+    for (let i = start; i < end; i++) {
+      if (lines[i].trim() === "" || (skip && skip.has(i))) continue;
+      const t = targets[i];
+      if (t === null || t === undefined || (seen > 0 && t !== common)) return null;
+      common = t;
+      seen++;
+    }
+    return seen > 1 ? common : null;
+  }
+
+  function setSectionGoal(lines, targets, index, value, openingGoal) {
+    const { start } = sectionRange(lines, index);
+    const next = applyDensity(lines, targets, index, value);
+    if (start === 0) return { targets: next, openingGoal: value };
+    next[start - 1] = value;
+    return { targets: next, openingGoal };
+  }
+
+  // Świeżo napisane linie przejmują cel swojej sekcji, a nowa sekcja - cel poprzedniej.
+  function inheritGoals(targets, prevLines, nextLines, openingGoal) {
+    const { first, tail } = changedRange(prevLines, nextLines);
+    const out = targets.slice();
+    const fresh = new Set();
+    for (let i = first; i < nextLines.length - tail; i++) {
+      const wasBlank = i >= prevLines.length - tail || prevLines[i].trim() === "";
+      if (wasBlank && out[i] === null && nextLines[i].trim() !== "") fresh.add(i);
+    }
+    for (const i of fresh) {
+      if (!isSectionLine(nextLines[i])) out[i] = sectionGoal(nextLines, out, i, openingGoal, fresh);
+      else out[i] = i === 0 ? openingGoal : sectionGoal(nextLines, out, i - 1, openingGoal, fresh);
+    }
+    return out;
+  }
+
   const api = {
     sectionRange,
+    sectionGoal,
+    setSectionGoal,
+    inheritGoals,
     applyDensity,
     isSectionLine,
     DRAFT_KEY,
     buildDraft,
     parseDraft,
+    normalizeDraft,
     ZONE_TOLERANCE,
     MATCH_MODES,
     NEIGHBOR_JUMP_THRESHOLD,
@@ -313,10 +433,13 @@
     neighborDelta,
     isNeighborJump,
     remapByLine,
+    planRhymeInsert,
+    restoreSwappedAlternates,
     previousLineTarget,
     lastWord,
     assignLetters,
     analyzeScheme,
+    rhymeLetters,
     computeSchemeLetters,
     countSyllablesInWord,
     countSyllablesInLine,

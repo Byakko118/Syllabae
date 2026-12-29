@@ -4,10 +4,10 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Syllabae</title>
-    <meta name="description" content="Zaawansowany licznik sylab" />
+    <meta name="description" content="Pisanie piosenek i wierszy: sylaby, rymy i formy" />
     <link rel="stylesheet" href="style.css" />
     <link
-      href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;700;900&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,400&family=Outfit:wght@300;400;700;900&display=swap"
       rel="stylesheet"
     />
     <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
@@ -36,14 +36,78 @@
             </h1>
             <p class="subtitle">Rytm twojego tekstu pod kontrolą.</p>
 
-            <button @click="enterApp" class="cta-button">
-              ROZPOCZNIJ PISANIE
-              <span class="btn-glow"></span>
-            </button>
+            <div v-if="startStep === 'home'" class="start">
+              <button v-if="texts.length" class="start-continue" @click="openText(texts[0].id)">
+                <span class="start-small">Kontynuuj</span>
+                <span class="start-name">{{ textLabel(texts[0]) }}</span>
+                <span class="start-small">{{ textMeta(texts[0]) }}</span>
+              </button>
+
+              <h2 class="start-question">{{ texts.length ? 'Albo zacznij coś nowego' : 'Co piszesz?' }}</h2>
+              <div class="start-cards">
+                <button class="start-card" @click="startStep = 'lyrics'">
+                  <i class="fa-solid fa-music"></i>
+                  <span class="start-name">Piosenka</span>
+                  <span class="start-small">Zwrotki, refren i tempo</span>
+                </button>
+                <button class="start-card" @click="startStep = 'poem'">
+                  <i class="fa-solid fa-feather"></i>
+                  <span class="start-name">Wiersz</span>
+                  <span class="start-small">Forma, sylaby i układ rymów</span>
+                </button>
+              </div>
+
+              <div v-if="texts.length" class="my-texts">
+                <h2 class="start-question">Moje teksty</h2>
+                <ul>
+                  <li v-for="item in texts" :key="item.id">
+                    <template v-if="confirmDelete === item.id">
+                      <span class="my-text-ask">Usunąć na zawsze?</span>
+                      <button class="chip-btn danger" @click="deleteText(item.id)">Usuń</button>
+                      <button class="chip-btn" @click="confirmDelete = null">Zostaw</button>
+                    </template>
+                    <template v-else>
+                      <button class="my-text" @click="openText(item.id)">
+                        <span class="start-name">{{ textLabel(item) }}</span>
+                        <span class="start-small">{{ textMeta(item) }}</span>
+                      </button>
+                      <button
+                        class="my-text-delete"
+                        :aria-label="'Usuń: ' + textLabel(item)"
+                        title="Usuń"
+                        @click="confirmDelete = item.id"
+                      >
+                        <i class="fa-regular fa-trash-can"></i>
+                      </button>
+                    </template>
+                  </li>
+                </ul>
+              </div>
+            </div>
+
+            <div v-else class="start">
+              <h2 class="start-question">
+                {{ startStep === 'poem' ? 'Jaką formę ma mieć wiersz?' : 'Jak długie mają być linie?' }}
+              </h2>
+              <div v-if="startStep === 'lyrics'" class="start-options">
+                <button v-for="g in START_GOALS" :key="g.name" class="start-option" @click="startNew('lyrics', { goal: g.value })">
+                  <span class="start-name">{{ g.name }}</span>
+                  <span class="start-small">{{ g.note }}</span>
+                </button>
+              </div>
+              <div v-else class="start-options">
+                <button v-for="(f, id) in FORMS" :key="id" class="start-option" @click="startNew('poem', { form: id })">
+                  <span class="start-name">{{ f.name }}</span>
+                  <span class="start-small">{{ f.note }}</span>
+                </button>
+              </div>
+              <p class="start-small">Możesz to zmienić w każdej chwili.</p>
+              <button class="start-back" @click="startStep = 'home'">← Wróć</button>
+            </div>
           </div>
 
           <footer class="landing-footer">
-            Projekt zaliczeniowy • Alan Goźliński
+            Projekt zaliczeniowy • Alan Goźliński • v2.0
           </footer>
         </div>
       </transition>
@@ -52,11 +116,24 @@
         <main v-if="!showLanding" class="main-container">
           <div class="editor-header">
             <div class="header-left">
-              <h2>Syllabae <span class="version">v1.7</span></h2>
+              <button @click="goHome" class="back-btn">← Teksty</button>
+              <input
+                v-model="title"
+                class="title-input"
+                type="text"
+                maxlength="120"
+                placeholder="Bez tytułu"
+                aria-label="Tytuł"
+              />
               <span v-if="savedLabel" class="saved-label">{{ savedLabel }}</span>
             </div>
 
             <div class="header-controls">
+              <div class="mode-switch" role="group" aria-label="Tryb pisania">
+                <button :class="{ active: !isPoem }" :aria-pressed="!isPoem" @click="setMode('lyrics')">Piosenka</button>
+                <button :class="{ active: isPoem }" :aria-pressed="isPoem" @click="setMode('poem')">Wiersz</button>
+              </div>
+
               <button
                 @click="copyLyrics"
                 class="icon-btn"
@@ -184,7 +261,7 @@
                 ></span>
               </div>
 
-              <div class="panel-wrapper">
+              <div v-if="!isPoem" class="panel-wrapper">
                 <button
                   @click="toggleMetronomePanel"
                   class="icon-btn"
@@ -263,213 +340,212 @@
                 </transition>
               </div>
 
-              <button @click="showLanding = true" class="back-btn">
-                ← Wróć
-              </button>
             </div>
           </div>
-          <div class="craft-toolbar">
-            <div class="craft-group">
-              <span class="craft-label">Cel sylab</span>
+          <div class="goal-bar">
+            <div class="goal-wrapper">
               <button
-                class="chip-btn"
-                :disabled="currentCount === 0"
+                class="goal-chip"
+                :class="{ set: isPoem || goal != null }"
+                :aria-expanded="showGoalPanel"
                 @mousedown.prevent
-                @click="pinTarget"
-                title="Ustaw liczbę sylab tej linii jako cel"
+                @click="showGoalPanel = !showGoalPanel"
               >
-                <i class="fa-solid fa-thumbtack"></i> Przypnij
-              </button>
-              <button
-                class="chip-btn"
-                :disabled="prevTarget == null"
-                @mousedown.prevent
-                @click="matchPreviousTarget"
-                title="Cel taki jak w poprzedniej linii (Jak wyżej)"
-              >
-                <i class="fa-solid fa-arrow-up"></i> Jak wyżej
-              </button>
-              <button
-                class="chip-btn"
-                :disabled="currentTarget == null"
-                @mousedown.prevent
-                @click="clearTarget"
-                title="Usuń cel tej linii"
-              >
-                <i class="fa-solid fa-xmark"></i> Wyczyść
-              </button>
-            </div>
-            <div class="craft-group">
-              <span class="craft-label">Gęstość · ustaw cel</span>
-              <button
-                v-for="n in [8, 12, 16]"
-                :key="n"
-                class="chip-btn chip-num"
-                :class="{ active: activeDensity === n }"
-                @mousedown.prevent
-                @click="applyDensityPreset(n)"
-                :title="'Cel ' + n + ' sylab dla wszystkich linii tej sekcji'"
-              >
-                {{ n }}
-              </button>
-              <input
-                type="number"
-                class="chip-input"
-                v-model.number="customDensity"
-                min="1"
-                max="40"
-                placeholder="inne"
-                title="Własna liczba sylab (1–40), Enter zatwierdza"
-                @keyup.enter="applyDensityPreset(customDensity)"
-              />
-              <button
-                class="chip-btn"
-                @mousedown.prevent
-                @click="applyDensityPreset(null)"
-                title="Usuń cele wszystkich linii tej sekcji"
-              >
-                <i class="fa-solid fa-eraser"></i> Bez celów
-              </button>
-              <button
-                class="chip-btn"
-                :class="{ active: showBpmSuggest }"
-                @mousedown.prevent
-                @click="toggleBpmSuggest"
-                :title="bpmSuggestTitle"
-              >
-                <i class="fa-solid fa-gauge"></i> Z BPM
-              </button>
-            </div>
-            <div class="craft-group">
-              <span class="craft-label">Tryb · jak ściśle</span>
-              <button
-                class="chip-btn"
-                :class="{ active: matchMode === 'zone' }"
-                @mousedown.prevent
-                @click="setMatchMode('zone')"
-                :title="'Strefa: linia trzyma cel, gdy różni się od niego najwyżej o ' + zoneTolerance + ' sylaby'"
-              >
-                Strefa ±{{ zoneTolerance }}
-              </button>
-              <button
-                class="chip-btn"
-                :class="{ active: matchMode === 'exact' }"
-                @mousedown.prevent
-                @click="setMatchMode('exact')"
-                title="Dokładnie: linia trzyma cel tylko przy identycznej liczbie sylab"
-              >
-                Dokładnie
-              </button>
-            </div>
-            <div class="craft-group">
-              <span class="craft-label">Alt</span>
-              <button
-                class="chip-btn"
-                :disabled="currentCount === 0"
-                @mousedown.prevent
-                @click="saveAlternate"
-                title="Zapisz tę linię jako wariant alternatywny"
-              >
-                <i class="fa-regular fa-bookmark"></i> Zapisz alt
-              </button>
-              <button
-                class="chip-btn"
-                :disabled="!currentAlt"
-                @mousedown.prevent
-                @click="swapAlternate"
-                title="Zamień linię z zapisanym wariantem"
-              >
-                <i class="fa-solid fa-right-left"></i> Zamień
-              </button>
-            </div>
-            <div class="craft-status">
-              Linia {{ cursorLine + 1 }}:
-              <b>{{ currentCount }}</b> sylab<template v-if="currentTarget != null">
-                · cel <b :class="{ warn: targetMismatch(currentCount, currentTarget) }">{{ currentTarget }}</b>{{ matchMode === 'zone' ? ' ±' + zoneTolerance : ' (dokładnie)' }}</template><template v-if="currentNeighborDelta != null">
-                · <span class="neighbor-note" :title="neighborTitle(cursorLine)">skok {{ signedDelta(currentNeighborDelta) }}</span></template>
-            </div>
-            <transition name="pop-down">
-              <div v-if="showBpmSuggest" class="bpm-suggest">
-                <template v-if="bpmCenter != null">
-                  <span>
-                    Sugerowana strefa <b>~{{ bpmCenter }} ±{{ zoneTolerance }}</b> przy {{ bpm }} BPM
-                    <span class="bpm-muted">(planowanie, nie beat)</span>
-                  </span>
-                  <button
-                    class="chip-btn"
-                    @mousedown.prevent
-                    @click="applyBpmSuggestion"
-                    :title="'Ustaw cel ' + bpmCenter + ' dla niepustych linii tej sekcji i tryb Strefa'"
-                  >
-                    <i class="fa-solid fa-check"></i> Zastosuj
-                  </button>
+                <template v-if="isPoem"><i class="fa-solid fa-feather"></i> {{ formLabel }}</template>
+                <template v-else>
+                  <i class="fa-solid fa-bullseye"></i>
+                  {{ goal != null ? 'Cel: ' + strictness + ' ' + goal + ' sylab' : 'Ustaw cel sylab' }}
                 </template>
-                <span v-else>Ustaw tempo w metronomie, aby zobaczyć sugerowaną strefę.</span>
-                <span class="bpm-muted">Trap half-time: strefa może być za niska/wysoka — popraw ręcznie.</span>
-                <button
-                  class="chip-btn bpm-close"
-                  @mousedown.prevent
-                  @click="showBpmSuggest = false"
-                  title="Zamknij sugestię"
-                  aria-label="Zamknij sugestię"
-                >
-                  <i class="fa-solid fa-xmark"></i>
-                </button>
-              </div>
-            </transition>
+                <i class="fa-solid fa-chevron-down goal-caret"></i>
+              </button>
+              <transition name="pop-down">
+                <div v-if="showGoalPanel && isPoem" class="goal-panel">
+                  <div class="goal-question">Forma</div>
+                  <div class="goal-row">
+                    <button
+                      v-for="(f, id) in FORMS"
+                      :key="id"
+                      class="chip-btn"
+                      :class="{ active: form === id }"
+                      :aria-pressed="form === id"
+                      @mousedown.prevent
+                      @click="setForm(id)"
+                    >
+                      {{ f.name }}
+                    </button>
+                  </div>
+                  <div class="goal-note">{{ FORMS[form].note }}</div>
+                  <template v-if="FORMS[form].schemes.length > 1">
+                    <div class="goal-question">Układ rymów</div>
+                    <div class="goal-row">
+                      <button
+                        v-for="id in FORMS[form].schemes"
+                        :key="id"
+                        class="chip-btn"
+                        :class="{ active: scheme === id }"
+                        :aria-pressed="scheme === id"
+                        @mousedown.prevent
+                        @click="setScheme(id)"
+                      >
+                        {{ SCHEMES[id].name }}
+                      </button>
+                    </div>
+                  </template>
+                </div>
+                <div v-else-if="showGoalPanel" class="goal-panel">
+                  <div class="goal-question">Ile sylab ma mieć linia?</div>
+                  <div class="goal-row">
+                    <button
+                      v-for="n in GOAL_PRESETS"
+                      :key="n"
+                      class="chip-btn chip-num"
+                      :class="{ active: goal === n }"
+                      :aria-pressed="goal === n"
+                      @mousedown.prevent
+                      @click="setGoal(n)"
+                    >
+                      {{ n }}
+                    </button>
+                    <input
+                      type="number"
+                      class="chip-input"
+                      :value="goal == null || GOAL_PRESETS.includes(goal) ? '' : goal"
+                      min="1"
+                      max="40"
+                      placeholder="inne"
+                      aria-label="Własna liczba sylab"
+                      @change="setCustomGoal"
+                    />
+                    <button v-if="hasTargets" class="chip-btn" @mousedown.prevent @click="setGoal(null)">
+                      Bez celu
+                    </button>
+                  </div>
+                  <div class="goal-note">{{ goalScope }}</div>
+                  <template v-if="hasTargets">
+                    <div class="goal-question">Jak dokładnie?</div>
+                    <div class="goal-row">
+                      <button
+                        class="chip-btn"
+                        :class="{ active: matchMode === 'zone' }"
+                        :aria-pressed="matchMode === 'zone'"
+                        @mousedown.prevent
+                        @click="setMatchMode('zone')"
+                      >
+                        Około (±{{ zoneTolerance }})
+                      </button>
+                      <button
+                        class="chip-btn"
+                        :class="{ active: matchMode === 'exact' }"
+                        :aria-pressed="matchMode === 'exact'"
+                        @mousedown.prevent
+                        @click="setMatchMode('exact')"
+                      >
+                        Co do sylaby
+                      </button>
+                    </div>
+                  </template>
+                  <div
+                    v-if="bpmCenter != null && bpmCenter !== goal"
+                    class="goal-tip"
+                    title="Tylko do planowania. Przy trapie w half-time popraw ręcznie."
+                  >
+                    <span>Podpowiedź z tempa {{ bpm }} BPM: około {{ bpmCenter }}</span>
+                    <button class="chip-btn" @mousedown.prevent @click="applyBpmSuggestion">Użyj</button>
+                  </div>
+                </div>
+              </transition>
+            </div>
+            <div v-if="!isPoem" class="section-adders" role="group" aria-label="Dodaj sekcję">
+              <button v-for="name in ['Zwrotka', 'Refren', 'Bridge']" :key="name" @mousedown.prevent @click="addSection(name)">
+                + {{ name }}
+              </button>
+            </div>
+            <div class="line-status">
+              Linia {{ cursorLine + 1 }}<template v-if="currentCount > 0">: <b>{{ currentCount }}</b> syl.</template>
+              <span v-if="lineHint" class="line-hint" :class="hintState">{{ lineHint }}</span>
+              <button v-if="wantedRhyme" class="rhyme-link" @mousedown.prevent @click="openRhymesFor(wantedRhyme)">
+                rym do „{{ wantedRhyme }}”
+              </button>
+            </div>
           </div>
-          <div class="editor-wrapper">
+          <div class="editor-wrapper" @input.capture="noteInputType">
             <div class="sylab-container">
               <div
                 v-for="(count, index) in syllableCounts"
                 :key="index"
                 class="sylab-line"
+                :style="{ '--rows': lineRows[index] || 1 }"
                 :class="{
-                  'zero': count === 0 && !schemeInfo[index].section,
                   'sylab-section': schemeInfo[index].section,
-                  'sylab-mismatch': targetMismatch(count, lineTargets[index]),
-                  'sylab-match': lineTargets[index] != null && !targetMismatch(count, lineTargets[index]),
-                  'sylab-neighbor-jump': neighborJumps[index] != null,
+                  'sylab-mismatch': targetState(index) === 'off',
+                  'sylab-match': targetState(index) === 'ok',
+                  'sylab-neighbor-jump': showsJump(index),
                   'current': index === cursorLine
                 }"
               >
+                <button
+                  v-if="index === cursorLine && hasLineTools"
+                  class="line-btn"
+                  :class="{ active: lineMenuTop !== null }"
+                  :aria-expanded="lineMenuTop !== null"
+                  title="Opcje tej linii"
+                  aria-label="Opcje tej linii"
+                  @mousedown.prevent
+                  @click="toggleLineMenu"
+                >
+                  <i class="fa-solid fa-ellipsis-vertical"></i>
+                </button>
                 <span
-                  v-if="alternates[index]"
+                  v-else-if="alternates[index]"
                   class="sy-alt"
-                  :class="{ 'alt-fit': lineTargets[index] != null && !targetMismatch(countSyllablesInLine(alternates[index]), lineTargets[index]) }"
+                  :class="{ 'alt-fit': shownTargets[index] != null && !offTarget(index, countSyllablesInLine(alternates[index])) }"
                   :title="'Alt: ' + alternates[index]"
                   >~{{ countSyllablesInLine(alternates[index]) }}</span
                 >
                 <span v-else class="sy-alt"></span>
-                <span class="sy-count" :title="neighborTitle(index)">{{ count }}<span v-if="lineTargets[index] != null" class="sy-target">/{{ lineTargets[index] }}</span></span>
+                <span class="sy-count" :title="neighborTitle(index)">{{ showsCount(index) ? count : '' }}<span v-if="shownTargets[index] != null" class="sy-target">/{{ shownTargets[index] }}</span></span>
                 <span
                   class="sy-letter"
-                  :class="{
-                    'scheme-gram': schemeInfo[index].gram,
-                    'scheme-noble': schemeInfo[index].rhymed && !schemeInfo[index].gram
-                  }"
+                  :class="letterClass(index)"
                   :title="letterTitle(index)"
-                  >{{ schemeInfo[index].section ? '§' : schemeInfo[index].letter
-                  }}<i v-if="schemeInfo[index].gram" class="sy-gr">gr</i
+                  >{{ letterFor(index)
+                  }}<i v-if="schemeInfo[index].gram && !isPoem" class="sy-gr">gr</i
                   ><i v-if="schemeInfo[index].multi" class="sy-multi">⋯</i></span
                 >
               </div>
+            </div>
+            <div ref="mirror" class="wrap-mirror" aria-hidden="true">
+              <div v-for="(line, index) in lines" :key="index" :class="{ 'mirror-section': schemeInfo[index].section }"><template v-if="caesuraAt(index) !== null">{{ line.slice(0, caesuraAt(index)) }}<i class="caesura"></i>{{ line.slice(caesuraAt(index)) }}</template><template v-else>{{ line || '\u200b' }}</template></div>
             </div>
             <textarea
               v-model="text"
               name="text-editor"
               id="text-editor"
-              wrap="off"
+              wrap="soft"
               spellcheck="false"
-              placeholder="Zacznij pisać swój tekst piosenki..."
+              :placeholder="isPoem ? 'Zacznij pisać swój wiersz...' : 'Zacznij pisać swój tekst piosenki...'"
               @mouseup="updateSelection($event); updateCursor($event)"
               @keyup="updateSelection($event); updateCursor($event)"
               @input="updateCursor"
               @focus="updateCursor"
             ></textarea>
+            <div v-if="lineMenuTop !== null" class="line-menu" :style="{ top: lineMenuTop + 'px' }">
+              <button v-if="!isPoem && currentTarget !== currentCount" @mousedown.prevent @click="runLineTool(pinTarget)">
+                <i class="fa-solid fa-thumbtack"></i> Trzymaj {{ currentCount }} syl. w tej linii
+              </button>
+              <button v-if="!isPoem && canMatchPrevious" @mousedown.prevent @click="runLineTool(matchPreviousTarget)">
+                <i class="fa-solid fa-arrow-up"></i> Tyle co linia wyżej ({{ prevTarget }})
+              </button>
+              <button v-if="!isPoem && currentTarget != null" @mousedown.prevent @click="runLineTool(clearTarget)">
+                <i class="fa-solid fa-xmark"></i> Bez celu w tej linii
+              </button>
+              <button v-if="canSaveAlternate" @mousedown.prevent @click="runLineTool(saveAlternate)">
+                <i class="fa-regular fa-bookmark"></i> {{ currentAlt ? 'Zastąp zapisany wariant' : 'Zapisz jako wariant' }}
+              </button>
+            </div>
             <transition name="pop-down">
               <div v-if="currentAlt" class="alt-popover">
-                <span class="alt-tag">ALT · ~{{ currentAltCount }} sylab</span>
+                <span class="alt-tag">Wariant · {{ currentAltCount }} syl.</span>
                 <span class="alt-text">{{ currentAlt }}</span>
                 <button class="chip-btn" @mousedown.prevent @click="swapAlternate">
                   <i class="fa-solid fa-right-left"></i> Zamień
@@ -488,6 +564,8 @@
     </div>
     <script src="rhyme-core.js"></script>
     <script src="lyric-core.js"></script>
+    <script src="poem-core.js"></script>
+    <script src="library-core.js"></script>
     <script src="app.js"></script>
   </body>
 </html>

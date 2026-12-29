@@ -1,6 +1,6 @@
 # **✒️ Syllabae - Dokumentacja Techniczna**
 
-**Syllabae** to SPA do pisania tekstów pod rytm. Pomaga liczyć sylaby i szukać rymów, żebyś nie musiał tego robić na palcach. Technologicznie: Vue 3 na froncie, Web Workers do mielenia danych i Web Audio API, żeby metronom trzymał tempo.
+**Syllabae** to SPA do pisania piosenek i wierszy. Pomaga liczyć sylaby i szukać rymów, żebyś nie musiał tego robić na palcach. Technologicznie: Vue 3 na froncie, Web Workers do mielenia danych i Web Audio API, żeby metronom trzymał tempo.
 
 Poniżej krótki opis tego, co tam się dzieje.
 
@@ -24,7 +24,7 @@ Polski język jest na tyle regularny, że dało się to ogarnąć Regexami bez z
 
 * Szukamy samogłosek {a, ą, e, ę, i, o, ó, u, y}.  
 * Mamy reguły na "i" - algorytm wie, że w słowie *piasek* "i" tylko zmiękcza (nie tworzy sylaby), a w *pijak* już tak.  
-* Dyftongi: Wyłapujemy sytuacje typu *au* (jedna sylaba w *auto*) kontra *o-u* (dwie w *oaza*).
+* Dyftongi: Wyłapujemy sytuacje typu *au* (jedna sylaba w *auto*) kontra *o-u* (dwie w *oaza*). Na granicy przedrostka i w końcówkach *-eum*/*-eusz* liczymy osobno (*nie-ufny*, *muze-um*).
 
 Licznik odświeża się w czasie rzeczywistym.
 
@@ -58,7 +58,7 @@ Efekt: Nawet jak główny wątek przymuli, dźwięk jest już zaplanowany i wyst
 
 Licznik sylab to osobny element obok pola tekstowego. Muszą się przewijać razem, co jest upierdliwe, gdy tekst zawija się do nowej linii (word-wrap), a licznik nie.
 
-**Algorytm:** Przy każdym scrollu przeliczamy wysokość linii. Jeśli linia w edytorze jest wyższa (bo tekst się zawinął), dodajemy odpowiedni margin w liczniku sylab. Matematyka nudna, ale działa - cyferki trzymają się swoich wersów.
+**Algorytm:** Ukryta kopia tekstu o tej samej szerokości i foncie mówi, ile rzędów zajmuje każda linia. Przeliczamy to po zmianie tekstu albo szerokości edytora i tyle samo rzędów dostaje wiersz licznika. Matematyka nudna, ale działa - cyferki trzymają się swoich wersów.
 
 ## **💾 Optymalizacja**
 
@@ -70,32 +70,57 @@ Oryginalny SUBTLEX z OSF jest wielki i pełen śmieci. Przeczyściłem go skrypt
 
 Bez zbędnych bibliotek typu Pinia. Zmienne są reaktywne. Jak zmienisz BPM, reszta komponentów po prostu o tym wie. Wystarczy.
 
-## **🎨 CSS (Glassmorphism)**
+## **🎨 CSS (motywy i Glassmorphism)**
 
 Wygląda ładnie, ale rozmycie tła (backdrop-filter) zjada GPU. Użyłem warstw i will-change, żeby te animowane kryształki w tle nie powodowały klatkowania przy szybkim pisaniu.
 
 ## **🎤 Narzędzia warsztatowe (v1.6)**
 
-Wszystko działa lokalnie w przeglądarce, bez backendu i bez generowania tekstu przez AI. Edytor to nadal zwykły `<textarea>`, a dodatki siedzą w rynnie z sylabami i w pasku narzędzi nad nią.
+Wszystko działa lokalnie w przeglądarce, bez backendu i bez generowania tekstu przez AI. Edytor to nadal zwykły `<textarea>`, a dodatki siedzą w rynnie z sylabami, pod przyciskiem **Cel** nad edytorem i w menu `⋮` przy bieżącej linii.
 
 * **Rymy o tej samej liczbie sylab** - wyniki wyszukiwarki są filtrowane do długości szukanego słowa (przełącznik "tylko N-sylabowe").
 * **Litery schematu** (A, B, C…) przy każdej linii - tylko rymy dokładne. Rym gramatyczny (np. *-anie*, *-łem*, *-ości*) ma przygaszoną literę z dopiskiem `gr`, rym "szlachetny" świeci.
-* **Cele sylab (opt-in)** - "Przypnij", "Jak wyżej", "Wyczyść"; rynna pokazuje `11/10` i podświetla niezgodność na ciepło, nie na czerwono.
-* **Autozapis i kopiowanie** - szkic ląduje w `localStorage` (`syllabae.draft.v1`), przycisk w nagłówku kopiuje sam tekst.
-* **Sekcje** - linie `[Zwrotka]`, `[Refren]`, `[Bridge]`, `[Pre-chorus]`, `[Outro]`, `[Intro]` mają 0 sylab, znak `§` i zaczynają schemat od nowa.
-* **Gęstość rapu** - chipy 8 / 12 / 16 / własna ustawiają cel dla całej sekcji jednym kliknięciem.
-* **Wariant alternatywny linii** - "Zapisz alt" / "Zamień", podpowiedź `~N` w rynnie.
+* **Cele sylab (opt-in)** - w menu `⋮`: "Trzymaj N syl.", "Tyle co linia wyżej", "Bez celu w tej linii"; rynna pokazuje `11/10` i podświetla niezgodność na ciepło, nie na czerwono.
+* **Autozapis i kopiowanie** - teksty lądują w `localStorage` (od v1.9 pod `syllabae.library.v1`), przycisk w nagłówku kopiuje tytuł i tekst bez liczników.
+* **Sekcje** - linie `[Zwrotka]`, `[Refren]`, `[Bridge]`, `[Pre-chorus]`, `[Outro]`, `[Intro]`, `[Hook]`, `[Verse]`, `[Chorus]`, `[Mostek]`, `[Przedrefren]` mają 0 sylab, znak `§` i zaczynają schemat od nowa.
+* **Cel sekcji** - przycisk **Cel** ustawia 8 / 12 / 16 / własną liczbę sylab dla całej sekcji.
+* **Wariant linii** - "Zapisz jako wariant" w menu `⋮`, "Zamień" w pasku na dole edytora, podpowiedź `~N` w rynnie.
 * **Rym składany** - fioletowe `⋯`, gdy końcówka kilku słów pasuje samogłoskami do innej linii (np. *po co mi* / *sokoli*). Tylko wykrywanie.
 * **Puls metronomu** - duże, numerowane kropki w panelu i mały puls w nagłówku, gdy panel jest zamknięty.
 
 ### **Strefa gęstości (v1.7)**
 
-Chipy gęstości nadal *ustawiają* liczbę (cel), a przełącznik **Tryb** mówi, *jak ściśle* ją liczyć.
+Liczba w panelu **Cel** to cel, a pytanie "Jak dokładnie?" mówi, *jak ściśle* ją liczyć.
 
-* **Strefa ±2** (domyślnie) - linia trzyma cel, gdy różni się od niego najwyżej o 2 sylaby (cel 12 → 10–14 na zielono). To strefa do planowania, a nie ocena, czy tekst siedzi w bicie.
-* **Dokładnie** - stare zachowanie: zielono tylko przy identycznej liczbie (przydaje się do refrenów i ćwiczeń).
-* **Skok gęstości** - w trybie Strefa licznik linii dostaje kropkowane podkreślenie, gdy różni się od poprzedniej linii o 5+ sylab. Pusta linia i znacznik sekcji przerywają porównanie.
-* **Z BPM** - pokazuje sugerowaną strefę z tempa metronomu (np. ~12 ±2 przy 90 BPM) i ustawia ją dla sekcji dopiero po kliknięciu **Zastosuj**. Zmiana BPM później niczego nie przestawia. Przy trapie w half-time popraw ręcznie.
-* Tryb zapisuje się w szkicu (`matchMode` w `syllabae.draft.v1`).
+* **Około (±2)** (domyślnie) - linia trzyma cel, gdy różni się od niego najwyżej o 2 sylaby (cel 12 → 10–14 na zielono). To strefa do planowania, a nie ocena, czy tekst siedzi w bicie.
+* **Co do sylaby** - zielono tylko przy identycznej liczbie (przydaje się do refrenów i ćwiczeń).
+* **Skok gęstości** - w trybie "Około" licznik linii dostaje kropkowane podkreślenie, gdy różni się od poprzedniej linii o 5+ sylab. Pusta linia i znacznik sekcji przerywają porównanie.
+* **Podpowiedź z tempa** - panel **Cel** proponuje liczbę z tempa metronomu (np. około 12 przy 90 BPM) i ustawia ją dopiero po kliknięciu **Użyj**. Zmiana BPM później niczego nie przestawia. Przy trapie w half-time popraw ręcznie.
+* Tryb zapisuje się razem z tekstem (`matchMode`).
+
+### **Prostszy edytor (v1.8)**
+
+* Zamiast paska z 13 kontrolkami jest jeden przycisk **Cel** i menu `⋮` przy linii, którą piszesz. Menu pokazuje tylko to, co w danej chwili ma sens.
+* Cel jest przypisany do sekcji: można go ustawić na pustej kartce, a nowe linie go przejmują. Nowa sekcja zaczyna z celem poprzedniej.
+* Linia w trakcie pisania nie świeci na pomarańczowo, że jest za krótka - obok przycisku widać, ile brakuje.
+
+### **Piosenka i Wiersz (v1.9)**
+
+Ekran startowy pyta "Co piszesz?", zadaje jedno pytanie i otwiera edytor. Tryb można przełączyć w nagłówku w każdej chwili, nic przy tym nie ginie.
+
+* **Piosenka** - cel sylab, metronom i przyciski `+ Zwrotka`, `+ Refren`, `+ Bridge`.
+* **Wiersz** - formy: wolny, 8-, 11- i 13-zgłoskowiec, sonet, haiku, limeryk. Sylaby liczone co do jednej (limeryk ±2), metronom schowany.
+* **Średniówka** - pionowa kreska po 5. sylabie (11-zgłoskowiec, sonet) albo po 7. (13-zgłoskowiec), jeśli wypada na granicy słów.
+* **Układ rymów** - ABAB, AABB, ABBA, dla sonetu włoski albo szekspirowski. Litera w rynnie świeci, gdy rym się zgadza, fioletowa to rym luźny, pomarańczowa - brak rymu. Link "rym do „…”" otwiera wyszukiwarkę z właściwym słowem.
+* **Moje teksty** - lista na ekranie startowym. Stary, pojedynczy szkic trafia na nią sam, a jego oryginał (`syllabae.draft.v1`) zostaje w przeglądarce. Teksty są tylko w tej przeglądarce, więc wyczyszczenie jej danych je usunie.
+* Zasady form są w `poem-core.js`, lista tekstów w `library-core.js`.
+
+### **Dwa motywy (v2.0)**
+
+* **Piosenka** to scena nocą (granat, róż i cyjan z ekranu startowego), **Wiersz** to ciepły papier i szeryfowa Literata. Kolory siedzą w zmiennych na początku `style.css`, a `app.js` przełącza `data-theme` na `<html>`.
+* Tekst ma w obu motywach kontrast co najmniej 4.5:1.
+* Rynna jest spokojniejsza: litery dostają tylko linie, które się rymują, a puste linie nie pokazują zera.
+* Znaczniki sekcji mają delikatne tło, więc strukturę widać na pierwszy rzut oka.
+* Animacje wyłączają się, gdy system prosi o ograniczenie ruchu.
 
 Testy: `node --test tests/*.test.js`.
